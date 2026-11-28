@@ -17,12 +17,44 @@ what callers must change, and a **Breaking.** banner under its version
 heading. Search this file for `### Breaking` before upgrading across a
 minor version.
 
-## [Unreleased]
+## [0.5.1] - 2026-11-28
+
+### Highlights
+
+- **No library code changed.** `src/` is identical to `0.5.0` apart from
+  `PANELIST_VERSION`; every call returns what it returned on `0.5.0`. There is
+  no breaking change and nothing for a caller to update.
+- **The release pipeline runs with least privilege.** This is the first
+  version published by the split release workflow described under
+  **Security**.
+- **panelist is in maintenance:** bug and security fixes only, best effort.
 
 ### Changed
 
 - README: panelist is now marked **in maintenance** (bug and security fixes only, best effort; no new features planned). A Status section sits near the top, replacing the old "Early." status line at the bottom (panelist#297).
 - README: a one-line `npm i panelist` install now sits directly under the hero image, before the first callout, instead of after four paragraphs and two long callouts (panelist#288).
+
+### Security
+
+- **Release workflow least privilege.** `.github/workflows/release.yml` now
+  runs as three jobs. A read-only job verifies the tag, installs, builds,
+  tests and packs the tarball. A publish job, in the `release` environment,
+  holds only `contents: read` and the npm OIDC identity, runs no checkout and
+  no repo script, and publishes that exact tarball with provenance. A third
+  job holds only `contents: write` and creates the GitHub Release. No job
+  holds both write scopes, and no job holding either runs install or test
+  code. The publish job uses the npm bundled with Node 24 instead of
+  installing npm from the registry by version (panelist#296).
+
+### Docs
+
+- `docs/invocation-contract.md` and `docs/junction-contract.md` no longer call
+  four internal helpers public exports, and the `0.5.0` CHANGELOG entries say
+  the same; a types test pins what the package entry exports (panelist#292).
+- The `0.5.0` CHANGELOG entry now names every caller-breaking change under
+  **Breaking**, names TypeScript declarations and persona freezing in its
+  Summary, and records the `setup-node` bump in `release.yml` (panelist#290,
+  panelist#291, panelist#293).
 
 ## [0.5.0] - 2026-11-25
 
