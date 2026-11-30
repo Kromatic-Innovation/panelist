@@ -6,16 +6,16 @@
 // provider is bundled — inject a client/panel (mock in tests; PromptFoo/LiteLLM
 // adapter in production).
 //
-// Ported from the internal persona-review skill. The v2 schema
-// (panelist#2) is landed; the agentic entry point (panelist#4: spawn + the generic
-// runner) and the calibration harness (panelist#5: synthetic vs real signal) are
-// landed too. Full honesty guardrails (panelist#6) are now landing: every panel
-// output is auto-stamped with the honesty caveat by construction (score.mjs),
-// formatPanelSummary leads with verdict/deal-killers (never a warmth score),
-// and drift-check gains a checkHonesty guardrail, exercised in CI by the
-// test suite (test/honesty-gate.test.mjs) over real plane outputs, so no
-// summary can silently omit the caveat. A live PromptFoo/LiteLLM provider
-// remains a later slice.
+// Ported from the internal persona-review skill. The v2 behavioural schema, the
+// agentic entry point (spawn + the generic runner), the calibration harness
+// (synthetic vs real signal) and the honesty guardrails are all shipped: every
+// panel output is auto-stamped with the honesty caveat by construction
+// (honesty.mjs's stampHonesty), formatPanelSummary leads with verdict/deal-killers
+// (never a warmth score), and drift-check's checkHonesty guardrail is exercised
+// in CI by the test suite (test/honesty-gate.test.mjs) over real plane outputs,
+// so no summary can silently omit the caveat. The library is in maintenance
+// (bug and security fixes only). A live PromptFoo/LiteLLM provider is
+// deliberately not bundled; you inject the client.
 export const PANELIST_VERSION = "0.5.1";
 
 // Registry — compose personas/rubrics at runtime.
@@ -54,7 +54,7 @@ export { spawn, buildSpawnPrompt } from "./lib/spawn.mjs";
 export { renderRunnerPrompt, runPersona } from "./lib/runner.mjs";
 
 // Multi-turn junction contract (slice 1) — the generic junction-graph + loop-runner
-// primitive underneath jauss's hub-and-spoke walk and a linear blog-engagement judge.
+// primitive underneath a branching hub-and-spoke walk and a linear-chain engagement judge.
 // Reveals one junction at a time behind a structural information barrier.
 export { runJunctionLoop, BAIL } from "./lib/junction.mjs";
 

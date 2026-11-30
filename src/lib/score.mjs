@@ -43,17 +43,20 @@
 //   fenceArtifact(text)              wrap untrusted text in an unbreakable """ fence (panelist#82)
 //   normalizeRubric(rubric)          fill rubric defaults
 //   createLimiter(max)               tiny promise-concurrency limiter
+//   decideVerdict(aggregate, rubric) keep/cut decision from an aggregate and a rubric
+//   providerOf(modelId)              provider family of a model id (cross-model check)
+//   quorumRequired(panelSize, quorum) minimum reporting panelists for a derived verdict
+//   renderPersona(persona)           render a behavioural persona block for a prompt
 //
 // Every evaluation this module returns (scoreCandidate/score, including the
-// neutralFallback path) is auto-stamped with `honesty: USAGE_HEADER`
-// (panelist#6) — the static default caveat, not the live register header. This
-// module intentionally stays free of register.mjs state; a caller who wants
-// the composed register header instead can re-stamp via honesty.mjs's
-// stampHonesty(evaluation, getUsage()).
+// neutralFallback path) is auto-stamped via honesty.mjs's `stampHonesty`
+// (panelist#6), which resolves the LIVE register header: a custom `usage` passed
+// to registerPersonas({ usage }) comes first, followed by the standard
+// USAGE_HEADER caveat; with no custom usage registered the result is the
+// standard USAGE_HEADER. Same resolution as spawn, junction and calibrate.
 
 // ── Rubric normalization ────────────────────────────────────────────────────
 
-import { USAGE_HEADER } from "./schema.mjs";
 import { createToolGate, buildIsolationEnvelope, createIsolationTracker } from "./isolation.mjs";
 import { stampHonesty } from "./honesty.mjs";
 
@@ -473,6 +476,10 @@ function normalizeRetryDelayMs(v) {
  *   @param {function} [deps.limiter]
  *   @param {number}   [deps.retries]       extra attempts per failed cell (default 2; panelist#246).
  *   @param {number}   [deps.retryDelayMs]  base backoff, doubled per retry (default 200; panelist#246).
+ *   @param {string[]|null} [deps.tools]    explicit tool allowlist forwarded to every complete() call
+ *     (exact ids, no wildcards; omitted = none granted). Ignored when deps.toolGate is given.
+ *   @param {object}   [deps.toolGate]      share one isolation.mjs createToolGate() gate (and its
+ *     denied log) across calls instead of building one from deps.tools.
  *   @param {number}   [deps.maxTokens]     override SCORE_MAX_TOKENS (panelist#85).
  *   @param {number}   [deps.temperature]   override DEFAULT_TEMPERATURE (panelist#85). A panel
  *     entry's own `temperature` (declared as a property on the entry itself, panelist#144) takes
@@ -633,7 +640,7 @@ export async function scoreCandidate(candidate, personas, rubric, deps = {}) {
     // honesty stamp — post-process through stampHonesty here so the caller's
     // callback can't accidentally drop the caveat (panelist#81, PAN-03).
     // stampHonesty is idempotent, so the built-in neutralFallback path (already
-    // stamped) is unaffected. Same usage resolution neutralFallback uses.
+    // stamped) is unaffected. Same live-register usage resolution neutralFallback uses.
     //
     // PIN, don't derive (panelist#176). byPersona.length === 0 means zero
     // panelists produced a usable score — there is no information in that
@@ -668,7 +675,6 @@ export async function scoreCandidate(candidate, personas, rubric, deps = {}) {
         // Stamped from the raw aggregate (panelist#247) so it is always present.
         axesMissing: norm.axes.filter((a) => !Number.isFinite(raw?.aggregate?.[a])),
       },
-      USAGE_HEADER,
     );
   }
 
@@ -700,7 +706,10 @@ export async function scoreCandidate(candidate, personas, rubric, deps = {}) {
       ? "partial"
       : null;
 
-  return {
+  // Stamped via stampHonesty with no explicit usage, so the live register header
+  // (a custom `usage` from registerPersonas) is composed in, same as spawn,
+  // junction and calibrate.
+  return stampHonesty({
     candidate: cand,
     scores: { byPersona, byModel },
     aggregate,
@@ -747,7 +756,6 @@ export async function scoreCandidate(candidate, personas, rubric, deps = {}) {
     // failuresByCause splits the panelistsFailed total by cause; see the
     // definition above the loop for what each bucket means.
     failuresByCause,
-    honesty: USAGE_HEADER,
     // Isolation (panelist#72/#77): deny by default. deps.tools lets a caller
     // declare an explicit grant if their panel wraps an agentic/tool-capable
     // adapter; the gate enforces it (forwarded to every complete() call above)
@@ -755,7 +763,7 @@ export async function scoreCandidate(candidate, personas, rubric, deps = {}) {
     // self-reports via res.deniedToolCalls. A wildcard grant throws — see
     // isolation.mjs's createToolGate/resolveEffectiveTools.
     isolation: isolationTracker.envelope(),
-  };
+  });
 }
 
 /** Public alias — the exported name per the panelist contract. */
@@ -812,7 +820,7 @@ function neutralFallback(candidate, panelistsFailed, rubric, shape = {}) {
     aggregate[axis] = s;
   }
   aggregate.overall = round2(mean(norm.axes.map((a) => aggregate[a])));
-  return {
+  return stampHonesty({
     candidate,
     scores: { byPersona: [row], byModel: { "heuristic:fallback": aggregate.overall } },
     aggregate,
@@ -850,9 +858,8 @@ function neutralFallback(candidate, panelistsFailed, rubric, shape = {}) {
       };
     })(),
     fallback: true,
-    honesty: USAGE_HEADER,
     isolation: buildIsolationEnvelope([], [], []),
-  };
+  });
 }
 
 // ── Ranking ──────────────────────────────────────────────────────────────────
@@ -894,7 +901,6 @@ export async function rankCandidatesWith(candidates, personas, rubric, deps = {}
       shortlist: evaluated.filter((e) => e.evaluation.verdict === "keep"),
       cut: evaluated.filter((e) => e.evaluation.verdict === "cut"),
     },
-    USAGE_HEADER,
   );
 }
 

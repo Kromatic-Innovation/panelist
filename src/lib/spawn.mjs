@@ -41,7 +41,7 @@
 // (panelist#278); spawn records them in `isolation.used` and flags any outside
 // the allowlist in `isolation.unexpected`. Reporting only: nothing fails on it.
 //
-// Model tier resolution (panelist#113 + panelist#119, companion to cwc#1879):
+// Model tier resolution (panelist#113 + panelist#119):
 // most specific wins — opts.model (explicit per-call) beats persona.modelTier
 // (an optional, register-carried default set on the persona record) beats
 // leaving the `model` key off entirely (inherit the injected adapter's own

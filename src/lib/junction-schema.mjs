@@ -11,18 +11,18 @@
 //   single-turn wrapper from the mode-specific instruction text: the wrapper ships
 //   no default interpretation, and neither does this.
 //
-//   Concretely: jauss reads the SAME generic trace this file defines and computes
-//   Gate 1 (purpose-and-pull) / Gate 2 (skippable-foundations) on top of it; a
-//   linear-chain blog-engagement judge reads the SAME trace and computes a
-//   continue/stop tally on top of it. Neither interpretation leaks into the trace,
+//   Concretely: a branching reader-panel consumer reads the SAME generic trace this
+//   file defines and computes its own gates (say, purpose-and-pull and
+//   skippable-foundations) on top of it; a linear-chain blog-engagement judge reads
+//   the SAME trace and computes a continue/stop tally on top of it. Neither interpretation leaks into the trace,
 //   and the trace carries no field either of them owns. If you find yourself adding
-//   a jauss-specific or blog-specific field HERE, it belongs in the consumer's
+//   a consumer-specific or blog-specific field HERE, it belongs in the consumer's
 //   verdict hook (junction.mjs's runJunctionLoop `onComplete`) instead.
 //
 // SHAPES
 //   Per-turn reaction (engine-owned, consumer-agnostic):
 //     { junction: <id>, engagement: "kept"|"skimmed"|"bailed", decision: <id>|"bail", reactionText: <free text> }
-//   `engagement` is the generic 3-state jauss already uses. A linear-chain consumer
+//   `engagement` is the generic 3-state a branching consumer would use. A linear-chain consumer
 //   like the blog judge can use only kept/bailed and ignore "skimmed" — same shape,
 //   no schema change needed.
 //
@@ -114,7 +114,7 @@ export function buildTrace(loopResult) {
 
 /**
  * Roll up a stratified batch of traces WITHOUT collapsing dispersion into a single
- * scalar. Mirrors jauss's "Aggregation across the 10 draws" rollup and honors its
+ * scalar. Mirrors a branching reader-panel consumer's multi-draw rollup and honors its
  * "never average into a single happy number" rule: this returns raw distributions
  * (a drop-off histogram and per-junction engagement counts), never a score, star,
  * mean, or pass-rate. A consumer that wants a headline number must compute it itself

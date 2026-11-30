@@ -35,8 +35,14 @@ what the rendered prompt gives you (`caresAbout` / `rewards` / `punishes` /
    nothing else:
 
 ```json
-{ "personaId": "...", "mode": "...", "verdict": null, "message": "...", "dealKillers": [], "isolation": { "tools": [], "denied": [] }, "honesty": "..." }
+{ "personaId": "...", "mode": "...", "verdict": null, "message": "...", "dealKillers": [], "parseOk": true, "failuresByCause": { "transport": 0, "unparsable": 0 }, "isolation": { "tools": [], "denied": [], "used": null, "unexpected": [] }, "honesty": "..." }
 ```
+
+`parseOk` is `true` when your reply parsed as a JSON object; when it is `false`,
+`dealKillers` is `null` (not `[]`) and `failuresByCause.unparsable` is `1`.
+`spawn` computes `parseOk`, `failuresByCause`, `isolation.used` and
+`isolation.unexpected` from the reply and the adapter's reports; you do not
+compose them yourself.
 
 ## Tool isolation (panelist#72) — you are isolated by default
 
@@ -55,11 +61,13 @@ reply should reflect exactly what you were granted (`[]` if nothing).
 - `message` is always free text, in the persona's own voice, every mode.
 - `verdict` is non-null **iff** a `responseSchema` was supplied — mode alone
   never turns it on.
-- `dealKillers` is always an array (possibly empty) — you may surface a
-  blocking objection in any mode.
-- `isolation` is always present: `{ tools, denied }`. `tools` is the exact
-  granted allowlist; `denied` reports any tool call you attempted but were not
-  granted, rather than silently dropping the attempt.
+- `dealKillers` is an array (possibly empty) whenever `parseOk` is `true`, and
+  `null` when it is `false` — you may surface a blocking objection in any mode.
+- `isolation` is always present: `{ tools, denied, used, unexpected }`. `tools`
+  is the exact granted allowlist; `denied` reports any tool call you attempted
+  but were not granted, rather than silently dropping the attempt; `used` is
+  the tools the adapter reports you invoked (`null` if it did not report) and
+  `unexpected` is the entries of `used` outside `tools`.
 - `honesty` is always present: the auto-stamped "this is not user research"
   caveat (panelist#6/#81). You do not compose this string yourself — `spawn`
   stamps it on the wrapper by construction.

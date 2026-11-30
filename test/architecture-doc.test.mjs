@@ -8,8 +8,10 @@
 // asserts they agree on four things: which modules exist, which imports exist,
 // which layer each module sits in, and that the graph stays acyclic.
 //
-// This is the only file in the repo that touches node:fs, and it only reads.
-// The no-I/O-in-src invariant is unaffected: nothing here ships in the package.
+// This file only reads (node:fs readFileSync / readdirSync). The no-I/O-in-src
+// invariant is unaffected: nothing here ships in the package. docs/architecture.md
+// lists every Node built-in the repo uses, including the one path comparison in
+// src/lib/drift-check.mjs.
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync, readdirSync } from "node:fs";

@@ -11,7 +11,7 @@ The junction engine reveals a graph **one junction at a time**, letting a person
 decide what to look at next and never showing it content it didn't choose. It is
 the generic engine underneath two different consumers:
 
-- a **branching** hub-and-spoke walk (a persona navigating a book — jauss), and
+- a **branching** hub-and-spoke walk (a persona navigating a book, as in a branching reader-panel consumer), and
 - a **linear chain** (a reader deciding, at each reveal of a blog post, whether they
   "want to read more?").
 
@@ -29,9 +29,9 @@ This is the whole design, and it mirrors [`spawn.mjs`](../src/lib/spawn.mjs)'s
   how it engaged (`kept` / `skimmed` / `bailed`), what it chose next, and where the
   walk stopped. It bundles **no** interpretation — no gate verdicts, no deal-killer
   severities, no continue/stop tallies, no scores or stars.
-- The **consumer** attaches **all** interpretation on top, via a verdict hook. jauss
-  computes Gate 1 / Gate 2 from the same trace a blog judge uses to compute a
-  continue/stop tally. Neither interpretation leaks into the trace.
+- The **consumer** attaches **all** interpretation on top, via a verdict hook. A branching
+  reader-panel consumer computes its own gates from the same trace a linear-chain
+  blog judge uses to compute a continue/stop tally. Neither interpretation leaks into the trace.
 
 If you find yourself wanting a consumer-specific field *in the trace*, it belongs in
 your verdict hook instead.
@@ -72,7 +72,7 @@ A graph is a plain object. A consumer supplies exactly three things per junction
 
 A **branching** graph (see `examples/junction-branching.mjs`): `cover` →
 `foreword`/`preface` → an `index` hub → leaf `method*` junctions, each linking **back**
-to the hub. Hub-and-spoke with revisits — jauss's real shape.
+to the hub. Hub-and-spoke with revisits — the shape a branching reader-panel consumer walks.
 
 A **linear chain** (see `examples/junction-linear-chain.mjs`): `headline` → `hook` →
 `body1` → `body2`, where every junction offers exactly one forward decision and the
@@ -135,7 +135,7 @@ the id of the junction the reader was standing on when it stopped.
 
 ### Two verdict hooks over the SAME trace
 
-A jauss-shaped **gate** (from the branching example):
+A branching-consumer-shaped **gate** (from the branching example):
 
 ```js
 function bookGateVerdict(trace) {

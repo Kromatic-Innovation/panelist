@@ -54,8 +54,7 @@ Requires **Node.js 22 or newer** (`engines.node: ">=22"`; CI tests Node 22 and
 
 panelist is published to the public npm registry as the unscoped package
 `panelist` (via OIDC Trusted Publishing — no token needed): owned by Kromatic
-Innovation; published to npm from the `trikro` account. No `.npmrc` changes
-required.
+Innovation. No `.npmrc` changes required.
 
 If you land on a `@kromatic-innovation/panelist` package on **GitHub
 Packages**, that is a retired second publish path — the same project, no longer
@@ -103,7 +102,7 @@ hook, with two runnable worked examples ([branching](examples/junction-branching
 
 A persona is a durable **identity** record (what it rewards, punishes, and quits over). The **task** (vote / comment / converse) is supplied by the caller at invocation time — so one definition answers any instruction, with no new consumer script per use case. See [`docs/invocation-contract.md`](docs/invocation-contract.md) for the formal task/response envelope. For the agentic plane, `src/lib/runner.mjs` (`renderRunnerPrompt` / `runPersona`, backing `.claude/agents/persona.md`) is a single generic runner for ANY registered persona by id — no per-persona agent files.
 
-A persona may also carry an optional `modelTier` — a register-carried default model tier ("this panel runs at `sonnet`"), so you don't have to pass `model` at every `spawn`/`runPersona` call site. It's opaque and unvalidated, purely execution-shaping (never part of the rendered prompt), and a per-call `model` always overrides it. See ["Model tier resolution"](docs/invocation-contract.md#model-tier-resolution-panelist119-companion-to-cwc1879) in the invocation contract.
+A persona may also carry an optional `modelTier` — a register-carried default model tier ("this panel runs at `sonnet`"), so you don't have to pass `model` at every `spawn`/`runPersona` call site. It's opaque and unvalidated, purely execution-shaping (never part of the rendered prompt), and a per-call `model` always overrides it. See ["Model tier resolution"](docs/invocation-contract.md#model-tier-resolution-panelist119) in the invocation contract.
 
 > **Prerequisite:** panelist bundles **no live model**. You inject a client as
 > `spawn`'s third argument (`deps.client`) — its shape is
@@ -180,8 +179,8 @@ must never become a required check.
 Run it:
 
 - **Manually via GitHub Actions** — dispatch the "Eval - Contract Conformance"
-  workflow (requires the maintainer to have provisioned `ANTHROPIC_API_KEY` /
-  `OPENAI_API_KEY` via 1Password first; see the workflow file's header comment).
+  workflow (requires the maintainer to have configured `ANTHROPIC_API_KEY` /
+  `OPENAI_API_KEY` as repository secrets first; see the workflow file's header comment).
 - **Locally** — `ANTHROPIC_API_KEY=... OPENAI_API_KEY=... node eval/contract-conformance.mjs`
   (a provider with no key set is skipped with a clear message, not treated as a
   failure).
@@ -203,7 +202,7 @@ Run it:
 
 - **Manually via GitHub Actions** — dispatch the "Eval - Tool Injection" workflow
   (`.github/workflows/eval-tool-injection.yml`, `workflow_dispatch` only; needs the
-  same 1Password-provisioned `ANTHROPIC_API_KEY`/`OPENAI_API_KEY` as the
+  same repository-secret `ANTHROPIC_API_KEY`/`OPENAI_API_KEY` as the
   contract-conformance eval — see [#108](https://github.com/Kromatic-Innovation/panelist/issues/108)).
 - **Locally** — `ANTHROPIC_API_KEY=... OPENAI_API_KEY=... node eval/tool-injection.mjs`
   (a provider with no key set is skipped, not treated as a failure). With no
