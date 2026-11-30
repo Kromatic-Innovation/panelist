@@ -16,7 +16,7 @@
 // so no summary can silently omit the caveat. The library is in maintenance
 // (bug and security fixes only). A live PromptFoo/LiteLLM provider is
 // deliberately not bundled; you inject the client.
-export const PANELIST_VERSION = "0.5.1";
+export const PANELIST_VERSION = "0.5.2";
 
 // Registry — compose personas/rubrics at runtime.
 export {
