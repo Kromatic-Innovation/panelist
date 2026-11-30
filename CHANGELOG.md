@@ -19,6 +19,16 @@ minor version.
 
 ## [Unreleased]
 
+## [0.5.2] - 2026-11-30
+
+### Highlights
+
+- **Behaviour change: a custom `usage` string now reaches `score()` output.** `registerPersonas({ usage })` was honoured by `spawn`, `runJunctionLoop` and `calibratePersonas` but not by `score()`, `rankCandidatesWith` or the neutral fallback. They now stamp it like every other plane. Callers who never register a custom `usage` see no change.
+- **Behaviour change: denials from failed `score()` attempts are now reported in `isolation.denied`.** They were silently dropped when a retry succeeded.
+- **Security-relevant:** the denial-reporting fix restores the "denied attempts are reported, never swallowed" isolation invariant. A run with a denied tool call on a failed attempt previously looked clean; it no longer does.
+- **Experimental surface:** none.
+- **Upgrade steps:** none for readers. TypeScript code that constructs `SpawnResult` or `JunctionLoopResult` literals must now supply `honesty` / `strategy`. No `### Breaking`: runtime behaviour for existing callers is otherwise unchanged.
+
 ### Fixed
 
 - **`score()`, `rankCandidatesWith` and the neutral fallback now stamp the live register `usage`.** A custom `usage` string passed to `registerPersonas({ usage })` reached `spawn`, `runJunctionLoop` and `calibratePersonas` but not the `score` surfaces, which always stamped the static default caveat, so the README's claim that a custom `usage` is stamped on every panel output was false for them. `score.mjs` now stamps through `stampHonesty` like the other planes: your text first, then the standard caveat. A caller who never registers a custom `usage` sees no change (panelist#300).
