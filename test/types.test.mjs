@@ -57,3 +57,16 @@ test("composeUsage, isEntryModule, DEFAULT_MAX_TURNS and FAILURE_SAMPLE_LIMIT st
   }
   assert.deepEqual(Object.keys(pkg.exports).filter((k) => k.includes("lib")), [], "the exports map must not open src/lib/*");
 });
+
+function interfaceBody(name) {
+  const m = dts.match(new RegExp(`export interface ${name} \\{([\\s\\S]*?)\\n\\}`));
+  assert.ok(m, `${name} not declared in index.d.ts`);
+  return m[1];
+}
+
+test("SpawnResult.honesty and JunctionLoopResult.honesty/strategy are declared required (panelist#300)", () => {
+  assert.match(interfaceBody("SpawnResult"), /^\s*honesty: string;/m);
+  const loop = interfaceBody("JunctionLoopResult");
+  assert.match(loop, /^\s*honesty: string;/m);
+  assert.match(loop, /^\s*strategy: string;/m);
+});
