@@ -389,7 +389,7 @@ and never throws. The quorum formula itself is unchanged.
 `responseSchema` the caller supplies** — the wrapper does not prescribe a
 fixed verdict shape. A social-media persona's schema might carry numeric axes
 (`resonance`, `clarity`, ...); a blog gate might carry a red/yellow/green
-enum; a Jauss-style acceptance gate might carry a single boolean pass/fail.
+enum; a reader-panel acceptance gate might carry a single boolean pass/fail.
 None of these need their own wrapper variant. `dealKillers[]` is always
 present alongside `verdict` regardless of which schema is in play — objection
 surfacing isn't part of the verdict shape, it's part of the wrapper.

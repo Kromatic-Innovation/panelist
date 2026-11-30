@@ -155,7 +155,7 @@ test("spawn omits the model key entirely (not model: undefined) when opts.model 
   assert.equal("model" in captured[0], false); // absent key, so the adapter's own default model is used
 });
 
-// ── panelist#119: register-carried modelTier (companion to cwc#1879) ───────
+// ── panelist#119: register-carried modelTier ───────
 
 test("spawn passes persona.modelTier to client.complete when opts.model is not given", async () => {
   registerPersonas([

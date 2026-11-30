@@ -23,7 +23,7 @@ function scriptedClient(responses, captured) {
 
 const SENTINEL = "SENTINEL-DO-NOT-LEAK-7f3a";
 
-// Hub-and-spoke graph with a back-edge — mirrors jauss's the-index hub. `spokeSecret`
+// Hub-and-spoke graph with a back-edge — mirrors a book's index hub. `spokeSecret`
 // is a real navigable option (its LABEL shows in the menu) but the persona never
 // chooses it, so its CONTENT (which carries the sentinel) must never be revealed.
 function hubGraph() {

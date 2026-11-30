@@ -1,6 +1,6 @@
 # Junction contract: multi-turn information-barrier walks
 
-> **Status: slices 1–3 implemented.** The engine is [`src/lib/junction.mjs`](../src/lib/junction.mjs)
+> **Status: implemented.** The engine is [`src/lib/junction.mjs`](../src/lib/junction.mjs)
 > (the graph + loop runner) and [`src/lib/junction-schema.mjs`](../src/lib/junction-schema.mjs)
 > (the generic reaction/trace schema). The two worked examples this doc walks
 > through are runnable:

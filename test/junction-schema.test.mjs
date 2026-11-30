@@ -38,7 +38,7 @@ function chainGraph() {
   };
 }
 
-// Hub-and-spoke with a back-edge (the jauss/book shape).
+// Hub-and-spoke with a back-edge (the book shape).
 function hubGraph() {
   return {
     entry: "hub",
@@ -170,9 +170,9 @@ test("no hook -> verdict is null; an async hook is awaited", async () => {
   assert.equal(asyncHook.verdict, "stopped-at:hook");
 });
 
-// THE KEY ACCEPTANCE TEST: the SAME trace shape round-trips through a jauss-shaped
+// THE KEY ACCEPTANCE TEST: the SAME trace shape round-trips through a branching-consumer-shaped
 // "gate" verdict fn AND a blog-shaped "continue/stop" verdict fn, and the trace
-// carries zero jauss-specific or blog-specific fields.
+// carries zero consumer-specific or blog-specific fields.
 test("the same generic trace drives both a gate verdict and a continue/stop verdict", async () => {
   // A genuine mid-chain bail: engaged the hook (kept), skimmed the intro, then quit
   // before the terminal body — so reachedTerminal is meaningfully false.
@@ -181,7 +181,7 @@ test("the same generic trace drives both a gate verdict and a continue/stop verd
     { reaction: "losing me", engagement: "skimmed", decision: BAIL },
   ];
 
-  // jauss-shaped consumer: a purpose/pull gate. Reads ONLY generic fields.
+  // branching-consumer-shaped: a purpose/pull gate. Reads ONLY generic fields.
   const gateVerdict = (trace) => ({
     gate1_pass: trace.junctionTrace.some((r) => r.engagement === ENGAGEMENT.KEPT),
     reachedTerminal: trace.dropOff.stoppedAt === "finished",

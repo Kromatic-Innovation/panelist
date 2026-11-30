@@ -1,7 +1,7 @@
 // examples/junction-linear-chain.mjs — a worked LINEAR-CHAIN junction example
-// (panelist#48, slice 3). This is the shape a blog-engagement judge walks:
+// (panelist#48). This is the shape a blog-engagement judge walks:
 // headline -> hook -> body1 -> body2, asking "want to read more?" at each reveal.
-// The SAME engine that walks jauss's branching book graph walks this straight line —
+// The SAME engine that walks a branching book graph walks this straight line —
 // a chain is just a graph where every junction offers exactly one forward decision,
 // and the last offers none (a terminal junction ends the run naturally).
 //
