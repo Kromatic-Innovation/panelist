@@ -71,7 +71,7 @@
 
 import { renderPersona, extractJsonObject, fenceArtifact } from "./score.mjs";
 import { buildTrace, normalizeEngagement } from "./junction-schema.mjs";
-import { createToolGate, buildIsolationEnvelope, normalizeReportedDenial, createToolsUsedAccumulator } from "./isolation.mjs";
+import { createToolGate, createIsolationTracker } from "./isolation.mjs";
 import { stampHonesty } from "./honesty.mjs";
 import { BAIL, DEFAULT_MAX_TURNS } from "./junction-constants.mjs";
 
@@ -287,8 +287,7 @@ export async function runJunctionLoop(graph, persona, opts = {}, hooks = {}) {
   // caller may share one gate (opts.toolGate); otherwise runJunctionLoop builds
   // its own from opts.tools, defaulting to [] when omitted.
   const gate = toolGate || createToolGate({ tools, reviewer: reviewerFor(persona) });
-  const reportedDenied = [];
-  const toolsUsed = createToolsUsedAccumulator();
+  const isolationTracker = createIsolationTracker(gate);
 
   // Seed the patience budget. Explicit opt wins; then a graph-supplied patience(horizon); then the default.
   const seed =
@@ -354,13 +353,8 @@ export async function runJunctionLoop(graph, persona, opts = {}, hooks = {}) {
     // Merge the gate's own denials (recorded by gate.check() calls, if the adapter
     // used it) with any the adapter self-reports via res.deniedToolCalls — an
     // adapter that enforces upstream of panelist still gets denials surfaced.
-    const reported = Array.isArray(res.deniedToolCalls) ? res.deniedToolCalls : [];
-    for (const entry of reported) {
-      const denial = normalizeReportedDenial(entry, reviewerFor(persona));
-      if (denial) reportedDenied.push(denial);
-    }
     // toolsUsed (panelist#278): union across turns, null if any turn did not report.
-    toolsUsed.add(res);
+    isolationTracker.record(res, reviewerFor(persona));
     const { reaction, engagement: rawEngagement, decision } = parseReply(res.text);
     // Normalize the persona-reported engagement to the generic 3-state now (idempotent
     // when re-projected by the schema builder), deriving it from the decision when the
@@ -400,7 +394,7 @@ export async function runJunctionLoop(graph, persona, opts = {}, hooks = {}) {
   // Isolation envelope (panelist#72/#75): present on EVERY stop path (bail,
   // budget-exhaustion, terminal, invalid-decision) because there is exactly one
   // return statement in this loop — no early-return path can skip it.
-  const isolation = buildIsolationEnvelope(gate.tools, [...gate.denied, ...reportedDenied], toolsUsed.used());
+  const isolation = isolationTracker.envelope();
 
   const result = { strategy: spawnStrategy, entry: graph.entry, path, stopReason, turns: turn, budgetRemaining: budget, transcript, isolation };
 

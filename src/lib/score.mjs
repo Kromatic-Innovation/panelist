@@ -54,7 +54,7 @@
 // ── Rubric normalization ────────────────────────────────────────────────────
 
 import { USAGE_HEADER } from "./schema.mjs";
-import { createToolGate, buildIsolationEnvelope, normalizeReportedDenial, createToolsUsedAccumulator } from "./isolation.mjs";
+import { createToolGate, buildIsolationEnvelope, createIsolationTracker } from "./isolation.mjs";
 import { stampHonesty } from "./honesty.mjs";
 
 const DEFAULT_AXES = ["resonance", "clarity", "credibility", "scrollStop"];
@@ -496,10 +496,9 @@ export async function scoreCandidate(candidate, personas, rubric, deps = {}) {
   // runJunctionLoop. A caller may share one gate (deps.toolGate); otherwise
   // scoreCandidate builds its own from deps.tools, defaulting to [] when omitted.
   const gate = deps.toolGate || createToolGate({ tools: deps.tools, reviewer: "score" });
-  const reportedDenied = [];
-  // toolsUsed (panelist#278): every attempt's response goes through this, so a
-  // failed or unreporting call makes isolation.used null rather than partial.
-  const toolsUsed = createToolsUsedAccumulator();
+  // toolsUsed (panelist#278): every attempt's response goes through the tracker,
+  // so a failed or unreporting call makes isolation.used null rather than partial.
+  const isolationTracker = createIsolationTracker(gate);
 
   const byPersona = [];
   const modelRows = new Map();
@@ -549,16 +548,12 @@ export async function scoreCandidate(candidate, personas, rubric, deps = {}) {
         await new Promise((resolve) => setTimeout(resolve, retryDelayMs * 2 ** (attempt - 1)));
       }
       const res = await attemptCell(t);
-      toolsUsed.add(res);
-      // Merge the gate's own denials (recorded by gate.check() calls, if the
-      // adapter used it) with any the adapter self-reports via res.deniedToolCalls
-      // — an adapter that enforces upstream of panelist still gets denials surfaced.
-      if (res && res.ok === true && typeof res.text === "string") {
-        const reported = Array.isArray(res.deniedToolCalls) ? res.deniedToolCalls : [];
-        for (const entry of reported) {
-          const denial = normalizeReportedDenial(entry, t.persona.id || t.persona.name || "persona");
-          if (denial) reportedDenied.push(denial);
-        }
+      // Every attempt feeds the tools-used report; denials the adapter
+      // self-reports via res.deniedToolCalls are merged (with the gate's own)
+      // only from a usable response.
+      const usable = !!res && res.ok === true && typeof res.text === "string";
+      isolationTracker.record(res, t.persona.id || t.persona.name || "persona", { includeDenials: usable });
+      if (usable) {
         const score = extractScore(res.text, norm.axes);
         out = score ? { res, score } : { res, cause: "unparsable" };
       } else {
@@ -759,7 +754,7 @@ export async function scoreCandidate(candidate, personas, rubric, deps = {}) {
     // and denied carries both the gate's own denials and any the adapter
     // self-reports via res.deniedToolCalls. A wildcard grant throws — see
     // isolation.mjs's createToolGate/resolveEffectiveTools.
-    isolation: buildIsolationEnvelope(gate.tools, [...gate.denied, ...reportedDenied], toolsUsed.used()),
+    isolation: isolationTracker.envelope(),
   };
 }
 

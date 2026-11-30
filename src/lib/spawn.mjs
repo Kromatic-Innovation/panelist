@@ -51,7 +51,7 @@
 
 import { getPersona } from "./register.mjs";
 import { renderPersona, extractJsonObject, fenceArtifact } from "./score.mjs";
-import { createToolGate, buildIsolationEnvelope, normalizeReportedDenial, normalizeReportedToolsUsed } from "./isolation.mjs";
+import { createToolGate, createIsolationTracker } from "./isolation.mjs";
 import { stampHonesty } from "./honesty.mjs";
 
 const MODES = new Set(["vote", "comment", "converse"]);
@@ -231,10 +231,10 @@ export async function spawn(personaId, opts = {}, deps = {}) {
   // Merge the gate's own denials (recorded by gate.check() calls, if the
   // adapter used it) with any the adapter self-reports via res.deniedToolCalls
   // — an adapter that enforces upstream of panelist still gets denials surfaced.
-  const reported = Array.isArray(res.deniedToolCalls) ? res.deniedToolCalls : [];
-  const denied = [...gate.denied, ...reported.map((entry) => normalizeReportedDenial(entry, personaId)).filter(Boolean)];
   // toolsUsed (panelist#278): adapter-reported invoked tools, or null if not reported.
-  const isolation = buildIsolationEnvelope(gate.tools, denied, normalizeReportedToolsUsed(res));
+  const tracker = createIsolationTracker(gate);
+  tracker.record(res, personaId);
+  const isolation = tracker.envelope();
 
   // Auto-stamp the honesty caveat on the returned envelope (panelist#81,
   // PAN-01) — spawn is the foundational single-turn contract, and runPersona

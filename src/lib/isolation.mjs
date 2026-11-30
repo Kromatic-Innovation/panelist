@@ -211,6 +211,42 @@ export function buildIsolationEnvelope(effectiveTools, denied, used) {
 }
 
 /**
+ * Per-run isolation bookkeeping shared by score.mjs, spawn.mjs and junction.mjs
+ * (internal: deliberately not re-exported from the package entry point).
+ *
+ * Wraps the three steps each execution plane repeats around every complete()
+ * response: merge adapter-reported denials (`res.deniedToolCalls`) into the
+ * run's denial log, feed the tools-used accumulator (panelist#278), and build
+ * the locked `isolation` envelope at the end. `envelope()` merges the gate's
+ * own denials (recorded by gate.check()) with the reported ones.
+ *
+ * `record(res, reviewer, { includeDenials })`: `includeDenials: false` still
+ * feeds the tools-used accumulator but skips denial merging, for a caller that
+ * only trusts the denial list of a usable response (score.mjs).
+ *
+ * @param {{ tools: string[], denied: object[] }} gate  from createToolGate.
+ * @returns {{ record: (res: object, reviewer: string, opts?: { includeDenials?: boolean }) => void, envelope: () => object }}
+ */
+export function createIsolationTracker(gate) {
+  const reportedDenied = [];
+  const toolsUsed = createToolsUsedAccumulator();
+  return {
+    record(res, reviewer, { includeDenials = true } = {}) {
+      toolsUsed.add(res);
+      if (!includeDenials) return;
+      const reported = Array.isArray(res.deniedToolCalls) ? res.deniedToolCalls : [];
+      for (const entry of reported) {
+        const denial = normalizeReportedDenial(entry, reviewer);
+        if (denial) reportedDenied.push(denial);
+      }
+    },
+    envelope() {
+      return buildIsolationEnvelope(gate.tools, [...gate.denied, ...reportedDenied], toolsUsed.used());
+    },
+  };
+}
+
+/**
  * Accumulate the `isolation.tools` of several per-persona records into the
  * panel-level `isolation.tools` — the EFFECTIVE set the verdict was produced
  * under (PANEL_VERDICT_SPEC 1.2, zenodotus#82).
