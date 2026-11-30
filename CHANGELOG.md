@@ -32,9 +32,8 @@ minor version.
 - **Behaviour-correcting fix: denials from failed `score()` attempts are now reported in `isolation.denied`.** They were silently dropped when a retry succeeded.
 - **Security-relevant:** the denial-reporting fix restores the "denied attempts are reported, never swallowed" isolation invariant. A run with a denied tool call on a failed attempt previously looked clean; it no longer does.
 - **Why a patch:** both items make the code do what the README and `docs/architecture.md` already promised, so this is a PATCH under the rule above. Callers with no custom `usage` and no denied tool call on a failed attempt see identical output.
-- **Type-only compile break (TypeScript):** `SpawnResult.honesty`, `JunctionLoopResult.honesty` and `JunctionLoopResult.strategy` are now required in `src/index.d.ts`. Code that builds a `SpawnResult` or `JunctionLoopResult` object literal stops compiling until it supplies them; the runtime always set them, so JavaScript callers and code that only reads these types are unaffected. There is no runtime breaking change, so no `### Breaking` section.
 - **Experimental surface:** none.
-- **Upgrade steps:** none for readers. Supply the three fields above if you construct those literals in TypeScript.
+- **Upgrade steps:** none.
 
 ### Fixed
 
@@ -43,7 +42,8 @@ minor version.
 
 ### Changed
 
-- **Type declarations** (`src/index.d.ts`) gained explicit fields the code already read or returned; the `[key: string]: unknown` index signatures are kept. Added: `ScoreDeps.tools` and `ScoreDeps.toolGate`, `ModelClient.maxTokens` (per-entry token cap read by `score`), `JunctionLoopResult.strategy` and `JunctionLoopResult.honesty`, `aggregateJunctionTraces(...).honesty`; `SpawnResult.honesty` is now required (it was always set). Code that reads these types is unaffected; code that constructs a `SpawnResult` or `JunctionLoopResult` literal must now supply `honesty` / `strategy` (panelist#300).
+- **Type declarations** (`src/index.d.ts`) gained explicit fields the code already read or returned; the `[key: string]: unknown` index signatures are kept. Added: `ScoreDeps.tools` and `ScoreDeps.toolGate`, `ModelClient.maxTokens` (per-entry token cap read by `score`), `JunctionLoopResult.strategy` and `JunctionLoopResult.honesty`, `aggregateJunctionTraces(...).honesty`. These are output fields the runtime always sets, so `honesty` and `strategy` are declared optional (`SpawnResult.honesty` stays optional): no caller's types break, including code that builds a result literal (panelist#300).
+- **`rankCandidatesWith` return type** is now the explicit `RankedCandidates` interface (`shortlist` and `cut` as `RankedCandidate[]`, plus `honesty`) instead of `Record<string, unknown>`; the index signature is kept, so code that reads the result is unaffected (panelist#300).
 - **Release pipeline:** `.github/workflows/release.yml` pins `actions/upload-artifact` at v7.0.2 (was v7.0.1); the rest of the workflow changes in `release.yml` and `promote-main.yml` are comments and log strings only, with no change to what the jobs run or publish.
 - **Docs and comments** corrected to match the code: the `node:fs` / `drift-check` I/O claim and the stop-reason list (`max-turns`) in `docs/architecture.md`; `isolation.used` and `isolation.unexpected` and the stale multi-turn "later slice" and Forward-compat history in `docs/invocation-contract.md`; the wrapper example in `.claude/agents/persona.md`; stale module comments; and references to private consumers in public files reworded generically (panelist#300).
 - Internal: the per-run isolation bookkeeping repeated in `score.mjs`, `spawn.mjs` and `junction.mjs` is now one helper in `src/lib/isolation.mjs`. Not part of the public API; behaviour is unchanged (panelist#300).

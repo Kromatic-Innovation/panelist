@@ -160,6 +160,18 @@ export interface Evaluation {
   [key: string]: unknown;
 }
 
+/** A candidate as returned by `rankCandidatesWith`: its fields, its evaluation and its 1-based rank. */
+export type RankedCandidate = Candidate & { evaluation: Evaluation; rank: number };
+
+export interface RankedCandidates {
+  /** Candidates whose verdict is "keep", best first. */
+  shortlist: RankedCandidate[];
+  /** Candidates whose verdict is "cut", in rank order. */
+  cut: RankedCandidate[];
+  honesty: string;
+  [key: string]: unknown;
+}
+
 export function score(
   candidate: Candidate | null | undefined,
   personas: Persona[],
@@ -177,7 +189,7 @@ export function rankCandidatesWith(
   personas: Persona[],
   rubric?: Rubric,
   deps?: ScoreDeps,
-): Promise<Record<string, unknown>>;
+): Promise<RankedCandidates>;
 export function createLimiter(max: number): <T>(fn: () => Promise<T>) => Promise<T>;
 export function normalizeRubric(rubric?: Rubric): Record<string, unknown>;
 export function decideVerdict(aggregate: Record<string, number | null>, rubric?: Rubric): "keep" | "cut";
@@ -230,8 +242,11 @@ export interface SpawnResult {
   parseOk: boolean;
   failuresByCause: { transport: number; unparsable: number };
   isolation: IsolationEnvelope;
-  /** Always set: the honesty caveat stamped on every panel output. */
-  honesty: string;
+  /**
+   * Always set at runtime: the honesty caveat stamped on every panel output.
+   * Declared optional so existing code that builds a result literal still compiles.
+   */
+  honesty?: string;
   [key: string]: unknown;
 }
 
@@ -285,8 +300,12 @@ export interface JunctionLoopOptions {
 }
 
 export interface JunctionLoopResult {
-  /** The spawn strategy the walk ran under (`JunctionLoopOptions.spawnStrategy`). */
-  strategy: string;
+  /**
+   * Always set at runtime: the spawn strategy the walk ran under
+   * (`JunctionLoopOptions.spawnStrategy`). Declared optional so existing code
+   * that builds a result literal still compiles.
+   */
+  strategy?: string;
   entry: string;
   path: unknown[];
   stopReason: "bail" | "budget-exhausted" | "terminal" | "invalid-decision" | "max-turns";
@@ -296,8 +315,11 @@ export interface JunctionLoopResult {
   trace: JunctionTrace;
   verdict: unknown;
   isolation: IsolationEnvelope;
-  /** Always set: the honesty caveat stamped on every panel output. */
-  honesty: string;
+  /**
+   * Always set at runtime: the honesty caveat stamped on every panel output.
+   * Declared optional so existing code that builds a result literal still compiles.
+   */
+  honesty?: string;
   [key: string]: unknown;
 }
 
@@ -342,8 +364,8 @@ export function aggregateJunctionTraces(traces?: Array<JunctionTrace | null | un
   runs: number;
   dropOff: Record<string, number>;
   perJunction: Record<string, { visits: number; kept: number; skimmed: number; bailed: number }>;
-  /** Always set: the honesty caveat stamped on every panel output. */
-  honesty: string;
+  /** Always set at runtime: the honesty caveat stamped on every panel output. */
+  honesty?: string;
 };
 
 // ── Calibration ─────────────────────────────────────────────────────────────

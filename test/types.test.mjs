@@ -64,9 +64,17 @@ function interfaceBody(name) {
   return m[1];
 }
 
-test("SpawnResult.honesty and JunctionLoopResult.honesty/strategy are declared required (panelist#300)", () => {
-  assert.match(interfaceBody("SpawnResult"), /^\s*honesty: string;/m);
+test("SpawnResult.honesty and JunctionLoopResult.honesty/strategy are declared and optional, so no type break (panelist#300)", () => {
+  assert.match(interfaceBody("SpawnResult"), /^\s*honesty\?: string;/m);
   const loop = interfaceBody("JunctionLoopResult");
-  assert.match(loop, /^\s*honesty: string;/m);
-  assert.match(loop, /^\s*strategy: string;/m);
+  assert.match(loop, /^\s*honesty\?: string;/m);
+  assert.match(loop, /^\s*strategy\?: string;/m);
+});
+
+test("rankCandidatesWith returns the explicit RankedCandidates interface (panelist#300)", () => {
+  assert.match(dts, /rankCandidatesWith\([\s\S]*?\): Promise<RankedCandidates>;/);
+  const body = interfaceBody("RankedCandidates");
+  assert.match(body, /^\s*shortlist: RankedCandidate\[\];/m);
+  assert.match(body, /^\s*cut: RankedCandidate\[\];/m);
+  assert.match(body, /^\s*honesty: string;/m);
 });
