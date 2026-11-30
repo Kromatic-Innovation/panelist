@@ -1,11 +1,12 @@
-// junction.mjs — the generic junction-graph + loop-runner primitive (panelist#46, slice 1 of the multi-turn junction contract epic).
+// junction.mjs — the generic junction-graph + loop-runner primitive (panelist#46).
 //
-// This is the engine underneath the multi-turn information-barrier loop currently
-// hand-rolled in cwc's `jauss` skill. jauss walks a branching hub-and-spoke graph;
-// a future blog-engagement judge walks a linear hook->intro->body chain. Both need
-// the SAME core move — "reveal one junction at a time, let the persona decide what's
-// next, never let it see content it didn't choose" — so this builds ONE engine, not
-// two. jauss and the blog judge are just two graphs handed to the same runner.
+// This is the engine underneath the multi-turn information-barrier loop that a
+// branching reader-panel consumer would otherwise hand-roll. Such a consumer walks a
+// branching hub-and-spoke graph; a linear-chain blog judge walks a linear
+// hook->intro->body chain. Both need the SAME core move — "reveal one junction at a
+// time, let the persona decide what's next, never let it see content it didn't
+// choose" — so this builds ONE engine, not two. The branching consumer and the
+// linear-chain judge are just two graphs handed to the same runner.
 //
 //   runJunctionLoop(graph, persona, { horizon, spawnStrategy, client, patienceBudget, tools, toolGate })
 //     -> { strategy, entry, path, stopReason, turns, budgetRemaining, transcript, isolation }
@@ -20,7 +21,7 @@
 //       },
 //     },
 //     entry,                  // id of the starting junction
-//     patience?(horizon),     // optional (horizon) => number — seeds the patience budget from the horizon (jauss's drawn time-budget)
+//     patience?(horizon),     // optional (horizon) => number — seeds the patience budget from the horizon (e.g. a drawn time-budget)
 //   }
 //
 // THE STRUCTURAL BARRIER (the whole point — not a convention the caller must remember)
@@ -33,8 +34,8 @@
 //   prompt: there is no code path that reads it. (Directly asserted by the sentinel
 //   test in test/junction.test.mjs.)
 //
-// SPAWN STRATEGIES (both required; jauss treats them as an equally-valid cost-vs-
-// simplicity tradeoff left to the caller)
+// SPAWN STRATEGIES (both required; they are an equally-valid cost-vs-simplicity
+// tradeoff left to the caller)
 //   "persistent" — one accumulating conversation across turns. Each turn appends the
 //                  current junction's view and the persona's reply to a running
 //                  transcript, and the whole transcript is re-sent. Context
@@ -54,24 +55,24 @@
 // createToolGate), and the returned `isolation: { tools, denied, used, unexpected }`
 // envelope (`used` = union of adapter-reported `res.toolsUsed` across turns, or
 // `null` if any turn did not report — panelist#278) is
-// present on every stop path (bail, budget-exhaustion, terminal, invalid-decision) —
+// present on every stop path (bail, budget-exhaustion, terminal, invalid-decision, max-turns) —
 // there is exactly one return statement in this loop, so no early-return path can
 // skip the envelope. (spawn() itself is single-turn and registry-bound, so it can
 // neither hold the "persistent" accumulating conversation nor render the junction
 // view; this runner is the multi-turn generalization of the same contract, not a
 // competing one. The generic reaction/decision schema + run-level trace aggregation
-// land in the co-located junction-schema.mjs (panelist#47, slice 2): the loop now
+// land in the co-located junction-schema.mjs (panelist#47): the loop now
 // captures a 3-state `engagement` per turn, returns a `trace` in the generic shape,
 // and invokes an optional consumer `onComplete(trace)` hook — mechanics only; all
-// interpretation (jauss's gates, a blog judge's continue/stop tally) stays in the
-// consumer's hook.)
+// interpretation (a branching consumer's gates, a linear-chain judge's continue/stop
+// tally) stays in the consumer's hook.)
 //
 // Pure, zero-dep beyond existing helpers (renderPersona, extractJsonObject) and the
 // co-located schema builder (buildTrace, normalizeEngagement).
 
 import { renderPersona, extractJsonObject, fenceArtifact } from "./score.mjs";
 import { buildTrace, normalizeEngagement } from "./junction-schema.mjs";
-import { createToolGate, buildIsolationEnvelope, normalizeReportedDenial, createToolsUsedAccumulator } from "./isolation.mjs";
+import { createToolGate, createIsolationTracker } from "./isolation.mjs";
 import { stampHonesty } from "./honesty.mjs";
 import { BAIL, DEFAULT_MAX_TURNS } from "./junction-constants.mjs";
 
@@ -235,7 +236,7 @@ function parseReply(text) {
  * @param {object} [hooks]
  *   @param {(trace:object)=>any} [hooks.onComplete]  consumer verdict hook: invoked ONCE with the finished
  *                                                    generic trace (see junction-schema.mjs) so a consumer can
- *                                                    compute its OWN interpretation (jauss's gates, a blog judge's
+ *                                                    compute its OWN interpretation (a branching consumer's gates, a linear-chain judge's
  *                                                    continue/stop tally) entirely outside the engine. The engine
  *                                                    ships no default hook — its return value is surfaced as
  *                                                    `verdict` and is otherwise ignored by the engine.
@@ -287,8 +288,7 @@ export async function runJunctionLoop(graph, persona, opts = {}, hooks = {}) {
   // caller may share one gate (opts.toolGate); otherwise runJunctionLoop builds
   // its own from opts.tools, defaulting to [] when omitted.
   const gate = toolGate || createToolGate({ tools, reviewer: reviewerFor(persona) });
-  const reportedDenied = [];
-  const toolsUsed = createToolsUsedAccumulator();
+  const isolationTracker = createIsolationTracker(gate);
 
   // Seed the patience budget. Explicit opt wins; then a graph-supplied patience(horizon); then the default.
   const seed =
@@ -354,13 +354,8 @@ export async function runJunctionLoop(graph, persona, opts = {}, hooks = {}) {
     // Merge the gate's own denials (recorded by gate.check() calls, if the adapter
     // used it) with any the adapter self-reports via res.deniedToolCalls — an
     // adapter that enforces upstream of panelist still gets denials surfaced.
-    const reported = Array.isArray(res.deniedToolCalls) ? res.deniedToolCalls : [];
-    for (const entry of reported) {
-      const denial = normalizeReportedDenial(entry, reviewerFor(persona));
-      if (denial) reportedDenied.push(denial);
-    }
     // toolsUsed (panelist#278): union across turns, null if any turn did not report.
-    toolsUsed.add(res);
+    isolationTracker.record(res, reviewerFor(persona));
     const { reaction, engagement: rawEngagement, decision } = parseReply(res.text);
     // Normalize the persona-reported engagement to the generic 3-state now (idempotent
     // when re-projected by the schema builder), deriving it from the decision when the
@@ -398,9 +393,9 @@ export async function runJunctionLoop(graph, persona, opts = {}, hooks = {}) {
   }
 
   // Isolation envelope (panelist#72/#75): present on EVERY stop path (bail,
-  // budget-exhaustion, terminal, invalid-decision) because there is exactly one
+  // budget-exhaustion, terminal, invalid-decision, max-turns) because there is exactly one
   // return statement in this loop — no early-return path can skip it.
-  const isolation = buildIsolationEnvelope(gate.tools, [...gate.denied, ...reportedDenied], toolsUsed.used());
+  const isolation = isolationTracker.envelope();
 
   const result = { strategy: spawnStrategy, entry: graph.entry, path, stopReason, turns: turn, budgetRemaining: budget, transcript, isolation };
 

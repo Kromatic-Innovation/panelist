@@ -1,11 +1,12 @@
 // examples/junction-branching.mjs — a worked BRANCHING (hub-and-spoke) junction
-// example (panelist#48, slice 3). Structurally identical in SHAPE to jauss's real
-// book-navigation graph (cover -> foreword/preface -> an index hub with a back-edge
-// -> leaf "method" junctions), but with generic placeholder content — jauss's actual
-// book text stays in cwc. Copy this shape; swap in your own content + verdict hook.
+// example (panelist#48). Structurally identical in SHAPE to a real book-navigation
+// graph walked by a branching reader-panel consumer (cover -> foreword/preface -> an
+// index hub with a back-edge -> leaf "method" junctions), but with generic placeholder
+// content — a real book's text would live in the consumer. Copy this shape; swap in
+// your own content + verdict hook.
 //
-// Everything here uses ONLY panelist's public API (runJunctionLoop + the slice-2
-// schema). In-repo we import from ../src/index.mjs; a downstream consumer writes:
+// Everything here uses ONLY panelist's public API (runJunctionLoop + the generic
+// trace schema). In-repo we import from ../src/index.mjs; a downstream consumer writes:
 //   import { runJunctionLoop, ENGAGEMENT } from "panelist";
 
 import { fileURLToPath } from "node:url";
@@ -15,7 +16,7 @@ import { runJunctionLoop, ENGAGEMENT } from "../src/index.mjs";
  * A minimal book-navigation graph. `cover` branches to a foreword or a preface;
  * both funnel into an `index` HUB; the hub offers three leaf "method" junctions,
  * each of which links BACK to the hub (the back-edge). This is the hub-and-spoke
- * shape with revisits — the same shape jauss walks over a real book.
+ * shape with revisits — the same shape a branching reader-panel consumer walks over a real book.
  *
  * A consumer supplies THREE things (and nothing else): each junction's `content`,
  * the `decisions(state)` available from it, and — optionally — a per-junction
@@ -61,7 +62,7 @@ export function bookGraph() {
 
 /**
  * A toy consumer verdict hook: a simple pass/fail "gate". Reads ONLY the generic
- * trace (never a jauss-specific field) — the interpretation lives entirely here,
+ * trace (never a consumer-specific field) — the interpretation lives entirely here,
  * outside the engine. Passes if the reader actually KEPT at least two method
  * chapters (engaged with them, not merely skimmed or bailed).
  *

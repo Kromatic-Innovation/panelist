@@ -39,6 +39,8 @@ export interface ModelClient {
   model?: string;
   complete: (...args: any[]) => Promise<ModelResponse | { ok: false; reason?: string } | any> | any;
   temperature?: number;
+  /** Per-entry token cap for `score()` calls to this entry; overrides `ScoreDeps.maxTokens` (panelist#144). */
+  maxTokens?: number;
   [key: string]: unknown;
 }
 
@@ -121,6 +123,10 @@ export interface ScoreDeps {
   retries?: number;
   /** Base retry backoff in ms, doubled per retry (default 200). */
   retryDelayMs?: number;
+  /** Explicit tool allowlist forwarded to every `complete()` call (exact ids, no wildcards; omitted = none). Ignored when `toolGate` is given. */
+  tools?: string[] | null;
+  /** Share one gate (and its denied log) across calls instead of building one from `tools`. */
+  toolGate?: ToolGate;
   [key: string]: unknown;
 }
 
@@ -224,7 +230,8 @@ export interface SpawnResult {
   parseOk: boolean;
   failuresByCause: { transport: number; unparsable: number };
   isolation: IsolationEnvelope;
-  honesty?: string;
+  /** Always set: the honesty caveat stamped on every panel output. */
+  honesty: string;
   [key: string]: unknown;
 }
 
@@ -278,6 +285,8 @@ export interface JunctionLoopOptions {
 }
 
 export interface JunctionLoopResult {
+  /** The spawn strategy the walk ran under (`JunctionLoopOptions.spawnStrategy`). */
+  strategy: string;
   entry: string;
   path: unknown[];
   stopReason: "bail" | "budget-exhausted" | "terminal" | "invalid-decision" | "max-turns";
@@ -287,6 +296,8 @@ export interface JunctionLoopResult {
   trace: JunctionTrace;
   verdict: unknown;
   isolation: IsolationEnvelope;
+  /** Always set: the honesty caveat stamped on every panel output. */
+  honesty: string;
   [key: string]: unknown;
 }
 
@@ -331,6 +342,8 @@ export function aggregateJunctionTraces(traces?: Array<JunctionTrace | null | un
   runs: number;
   dropOff: Record<string, number>;
   perJunction: Record<string, { visits: number; kept: number; skimmed: number; bailed: number }>;
+  /** Always set: the honesty caveat stamped on every panel output. */
+  honesty: string;
 };
 
 // ── Calibration ─────────────────────────────────────────────────────────────

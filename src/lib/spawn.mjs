@@ -1,11 +1,11 @@
-// spawn.mjs — the persona invocation contract (#1263 slice E).
+// spawn.mjs — the persona invocation contract.
 //
 //   spawn(personaId, { mode, artifact, instruction, responseSchema?, horizon?, tools?, model? }, deps)
-//     -> { personaId, mode, verdict|null, message, dealKillers[]|null, parseOk, failuresByCause, isolation }
+//     -> { personaId, mode, verdict|null, message, dealKillers[]|null, parseOk, failuresByCause, isolation, honesty }
 //
 // One persona, one turn, one wrapper. This is the FOUNDATIONAL single-turn
-// contract; the richer agentic/converse plane (multi-turn dialogue, tool use) is
-// a later slice (panelist#4). Here, every mode resolves to a single model call:
+// contract; multi-turn behaviour is a separate plane, runJunctionLoop
+// (junction.mjs). Here, every mode resolves to a single model call:
 //
 //   mode "vote"     — render a judgement. `verdict` is filled IFF a responseSchema
 //                     is supplied (the schema describes the verdict shape).
@@ -41,7 +41,7 @@
 // (panelist#278); spawn records them in `isolation.used` and flags any outside
 // the allowlist in `isolation.unexpected`. Reporting only: nothing fails on it.
 //
-// Model tier resolution (panelist#113 + panelist#119, companion to cwc#1879):
+// Model tier resolution (panelist#113 + panelist#119):
 // most specific wins — opts.model (explicit per-call) beats persona.modelTier
 // (an optional, register-carried default set on the persona record) beats
 // leaving the `model` key off entirely (inherit the injected adapter's own
@@ -51,7 +51,7 @@
 
 import { getPersona } from "./register.mjs";
 import { renderPersona, extractJsonObject, fenceArtifact } from "./score.mjs";
-import { createToolGate, buildIsolationEnvelope, normalizeReportedDenial, normalizeReportedToolsUsed } from "./isolation.mjs";
+import { createToolGate, createIsolationTracker } from "./isolation.mjs";
 import { stampHonesty } from "./honesty.mjs";
 
 const MODES = new Set(["vote", "comment", "converse"]);
@@ -228,13 +228,11 @@ export async function spawn(personaId, opts = {}, deps = {}) {
   // still throw above, so only `unparsable` can be non-zero here).
   const failuresByCause = { transport: 0, unparsable: parseOk ? 0 : 1 };
 
-  // Merge the gate's own denials (recorded by gate.check() calls, if the
-  // adapter used it) with any the adapter self-reports via res.deniedToolCalls
-  // — an adapter that enforces upstream of panelist still gets denials surfaced.
-  const reported = Array.isArray(res.deniedToolCalls) ? res.deniedToolCalls : [];
-  const denied = [...gate.denied, ...reported.map((entry) => normalizeReportedDenial(entry, personaId)).filter(Boolean)];
-  // toolsUsed (panelist#278): adapter-reported invoked tools, or null if not reported.
-  const isolation = buildIsolationEnvelope(gate.tools, denied, normalizeReportedToolsUsed(res));
+  // The tracker merges the gate's own denials with the adapter's self-reported
+  // ones and builds the envelope (see isolation.mjs createIsolationTracker).
+  const tracker = createIsolationTracker(gate);
+  tracker.record(res, personaId);
+  const isolation = tracker.envelope();
 
   // Auto-stamp the honesty caveat on the returned envelope (panelist#81,
   // PAN-01) — spawn is the foundational single-turn contract, and runPersona

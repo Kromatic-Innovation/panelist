@@ -37,7 +37,6 @@ graph TD
 
   index --> schema & isolation & register & score & honesty & spawn & runner & junction & jschema & drift & calibrate
   register --> schema
-  score --> schema
   score --> isolation
   score --> honesty
   honesty --> schema
@@ -76,7 +75,7 @@ The **May import from** column is the machine-readable one: `test/architecture-d
 
 No module imports upward. A layer that names *itself* in its own **May import from** cell permits sibling edges within that layer — `score` importing `honesty`, and `junction` importing `junction-schema`, are the two that exist. Siblings are allowed but **cycles are not**: the same test walks the real import graph and fails on any cycle, which is what keeps a same-layer edge from quietly becoming a mutual one — `junction-constants` exists precisely because `junction` and `junction-schema` once did import each other, and its own module header says so.
 
-**There is no filesystem, network, or database access anywhere in `src/`** — the only Node built-ins used in the whole repo are `node:test` and `node:assert` (tests), `node:url` (the two example CLI guards), and `node:fs` in `test/architecture-doc.test.mjs` alone, which reads this file and lists `src/lib/` to check them against each other. `drift-check` is `src/`'s sole exception to the no-I/O rule, and only via dynamic `import()` of the shipped packs.
+**There is no network or database access anywhere in `src/`, and no filesystem access beyond one path comparison.** `src/` uses exactly two Node built-ins, both in `drift-check`: `node:url` (`fileURLToPath`) and `node:fs` (`realpathSync`), which together decide whether the module is being run directly as a CLI. `drift-check` also loads the shipped packs by dynamic `import()`. Every other module in `src/` is pure. Outside `src/`, tests use more built-ins: `node:test` and `node:assert` everywhere; `node:fs` to read files (`test/architecture-doc.test.mjs` reads this file and lists `src/lib/` to check them against each other; `test/types.test.mjs` reads the type declarations); `node:child_process`, `node:fs/promises`, `node:os`, `node:path` and `node:url` in `test/drift.test.mjs`, which runs the drift-check CLI in a temporary directory; `node:module` in `test/version.test.mjs`. The two example CLIs use `node:url` for their run-directly guard.
 
 ## Module contracts
 
@@ -84,13 +83,13 @@ No module imports upward. A layer that names *itself* in its own **May import fr
 |---|---|
 | `schema` | Defines and validates the v2 behavioural persona record; sole source of truth for required/forbidden fields and `USAGE_HEADER`. |
 | `register` | Composes persona/rubric sources into a process-global registry, last-wins by id, failing fast on a malformed record. |
-| `isolation` | Resolves a requested tool allowlist into an effective deny-by-default set, and returns a gate that decides and records denials. |
+| `isolation` | Resolves a requested tool allowlist into an effective deny-by-default set, and returns a gate that decides and records denials. Also builds the per-run isolation envelope (via the internal `createIsolationTracker`) for all three planes. |
 | `score` | Runs the persona x panelist matrix against a rubric; returns a keep/cut verdict — aggregated from the panel when enough of it reports, pinned closed when not — with a cross-model flag. |
 | `spawn` | Invokes one registered persona for one model turn; returns the fixed invocation-contract wrapper. |
 | `runner` | Resolves a persona by id and delegates to `spawn`. Holds no logic of its own. |
-| `junction` | Walks a persona through a decision graph one junction at a time behind a structural information barrier, until bail / terminal / budget-exhausted / invalid-decision. |
+| `junction` | Walks a persona through a decision graph one junction at a time behind a structural information barrier, until bail / terminal / budget-exhausted / invalid-decision / max-turns. |
 | `junction-schema` | Defines the interpretation-free per-turn reaction and run-level trace shapes; aggregates traces without collapsing dispersion. |
-| `junction-constants` | Holds the constants shared by `junction` and `junction-schema` (currently the reserved `BAIL` decision id). A pure leaf that imports nothing, so both can depend on it without a cycle. |
+| `junction-constants` | Holds the constants shared by `junction` and `junction-schema` (the reserved `BAIL` decision id and `DEFAULT_MAX_TURNS`, the default hard turn cap). A pure leaf that imports nothing, so both can depend on it without a cycle. |
 | `honesty` | Stamps, renders, and asserts the honesty caveat on panel output. |
 | `calibrate` | Joins synthetic per-persona scores to an injected real signal; ranks personas by predictive usefulness. |
 | `drift-check` | Validates this repo's own persona records against the schema; reports invalid and duplicate ids. |
@@ -134,11 +133,11 @@ All four are correct. Don't unify them.
 
 `mean` and `round2` exist in both `score` and `calibrate`. This is deliberate and commented: de-duplicating would mean widening `score`'s public surface to export numeric helpers, which is the worse trade.
 
-(`normalizeReportedDenial` was duplicated across three modules and was **not** in this category. It has since been consolidated: `isolation` holds the single definition, and `score`, `spawn` and `junction` import it, differing only in the reviewer string they pass.)
+(The per-run isolation bookkeeping — merging adapter-reported denials, tracking tools used, building the envelope — was duplicated across `score`, `spawn` and `junction` and was **not** in this category. It has since been consolidated in `isolation`'s internal `createIsolationTracker`, which the three planes share, differing only in the reviewer string they pass. The tracker is not part of the public API.)
 
 ### The registry is a process-global singleton
 
-`registerPersonas` composes into module-level state, last-wins by id. This replaced a bundled roster so consumers can layer private personas over public packs at runtime. `clearRegistry()` exists for test isolation. The known limitation: two consumers in one long-lived process will override each other, and the composed usage header is registration-order dependent.
+`registerPersonas` composes into module-level state, last-wins by id. This replaced a bundled roster so consumers can layer private personas over public packs at runtime. `clearRegistry()` exists for test isolation. The known limitation: two consumers in one long-lived process will override each other, and the composed usage header is registration-order dependent. Every plane, `score` included, reads the usage header from the registry at stamp time — at the end of the run — so a `registerPersonas` call made while a run is in flight can change what that run stamps.
 
 ## Known structural issues
 

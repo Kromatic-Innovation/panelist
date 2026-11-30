@@ -700,3 +700,20 @@ test("score: the neutral fallback path reports used: [] and unexpected: []", asy
   assert.deepEqual(res.isolation.used, []);
   assert.deepEqual(res.isolation.unexpected, []);
 });
+
+test("score: a denial reported on a failed attempt survives a clean retry (isolation.denied, used null)", async () => {
+  let calls = 0;
+  const panelist = {
+    model: "claude-3-5-sonnet",
+    async complete() {
+      calls++;
+      if (calls === 1) return { ok: false, reason: "transient", deniedToolCalls: ["x"] };
+      return { ok: true, text: JSON.stringify({ ...GOOD, note: "mock" }), model: "claude-3-5-sonnet" };
+    },
+  };
+  const res = await score(cand, reviewPack.slice(0, 1), RUBRIC, { retries: 1, retryDelayMs: 0, panel: [panelist] });
+  assert.equal(calls, 2, "the failed attempt was retried");
+  assert.equal(res.fallback, undefined, "the retry succeeded");
+  assert.ok(res.isolation.denied.some((d) => d.tool === "x"), "the failed attempt's reported denial is kept");
+  assert.equal(res.isolation.used, null, "an attempt that did not report toolsUsed nulls used");
+});

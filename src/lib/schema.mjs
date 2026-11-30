@@ -47,8 +47,7 @@ export const SCHEMA_VERSION = 2;
 export const USAGE_HEADER =
   "Synthetic personas are a drafting aid and a cheap pre-filter — not evidence about real users, not user research, and not validation. \"Our personas responded well to this\" is a sentence this tool is designed to make hard to write.";
 
-// Human-readable schema description (mirrors data/register.json's _schema block,
-// re-scoped to the behavioural shape).
+// Human-readable description of the behavioural persona shape.
 export const PERSONA_SCHEMA = {
   version: SCHEMA_VERSION,
   description:

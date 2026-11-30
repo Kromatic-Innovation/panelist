@@ -1,4 +1,4 @@
-// runner.mjs — the generic agentic persona runner (panelist#4 slice E, decision D5).
+// runner.mjs — the generic agentic persona runner (panelist#4, decision D5).
 //
 // D5 (resolved): ONE generic runner rendered from the register at call time —
 // NOT 22 static per-persona agent files. The register (register.mjs) stays the
@@ -60,8 +60,10 @@ export function renderRunnerPrompt(personaId, task = {}, deps = {}) {
 // task.model. It flows through runPersona -> spawn -> client.complete, never here.
 // persona.modelTier (panelist#119, register-carried default) is the same class
 // again: resolved in spawn.mjs alongside task.model (per-call wins), never read
-// here, and never part of the rendered prompt (it is also absent from
-// PERSONA_FIELDS, so renderPersona/renderRunnerPrompt can't see it either way).
+// here, and never part of the rendered prompt. renderPersona (score.mjs) hard-codes
+// the identity fields it renders (name/role/caresAbout/rewards/punishes/quitsWhen/
+// lens) and does not read PERSONA_FIELDS, so modelTier cannot reach the prompt
+// through it either; PERSONA_FIELDS only lists the fields the schema accepts.
 
 /**
  * The generic agentic runner (D5): resolve a persona by id and run it for one

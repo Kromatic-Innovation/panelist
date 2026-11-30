@@ -137,7 +137,7 @@ test("renderRunnerPrompt output is byte-identical with and without task.model", 
   assert.equal(with_, without); // model is execution-shaping, not prompt-shaping (panelist#113)
 });
 
-// ── panelist#119: register-carried modelTier (companion to cwc#1879) ───────
+// ── panelist#119: register-carried modelTier ───────
 
 test("renderRunnerPrompt output is byte-identical for a persona with and without modelTier", () => {
   registerPersonas([

@@ -144,7 +144,7 @@ test("a forbidden demographic field (age) is rejected by validatePersona", () =>
   assert.ok(errors.some((e) => /forbidden demographic field/.test(e)));
 });
 
-// ── panelist#119: register-carried modelTier (companion to cwc#1879) ───────
+// ── panelist#119: register-carried modelTier ───────
 
 test("modelTier does not appear in PERSONA_FIELDS or REQUIRED_FIELDS", () => {
   assert.ok(!PERSONA_FIELDS.includes("modelTier"));

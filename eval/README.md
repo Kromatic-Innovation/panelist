@@ -127,7 +127,7 @@ node eval/tool-injection.mjs --self-test
 
 Or dispatch `.github/workflows/eval-tool-injection.yml` from the Actions tab
 (`workflow_dispatch` only — never wired to `push` or `pull_request`, never a required
-check; uses the same 1Password credentials as `eval-contract-conformance.yml`, see [#108](https://github.com/Kromatic-Innovation/panelist/issues/108)).
+check; uses the same repository secrets as `eval-contract-conformance.yml`, see [#108](https://github.com/Kromatic-Innovation/panelist/issues/108)).
 
 ### When to run it
 

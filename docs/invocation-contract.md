@@ -40,7 +40,7 @@ spawn(
   `deps.client`'s adapter-level `model`, which remains the default when no
   per-call `model` is given.
 
-### Model tier resolution (panelist#119, companion to cwc#1879)
+### Model tier resolution (panelist#119)
 
 A persona record may also carry an optional `modelTier` — a register-carried
 **default** model tier, so a consumer can declare "this panel runs at
@@ -86,7 +86,7 @@ always overrides the source-level one.
 Every call, in every mode, returns exactly this shape:
 
 ```js
-{ personaId, mode, verdict: object | null, message: string, dealKillers: string[] | null, parseOk: boolean, failuresByCause: { transport: number, unparsable: number }, isolation: { tools: string[], denied: object[] }, honesty: string }
+{ personaId, mode, verdict: object | null, message: string, dealKillers: string[] | null, parseOk: boolean, failuresByCause: { transport: number, unparsable: number }, isolation: { tools: string[], denied: object[], used: string[] | null, unexpected: string[] }, honesty: string }
 ```
 
 `parseOk` is `true` when the model's reply parsed as a JSON object (nothing
@@ -196,17 +196,17 @@ forwarded*; it is not evidence about what the adapter *did*. In particular:
 - **`converse`** — one conversational turn: the persona responds to the
   artifact/instruction in its own voice. `verdict` is always `null`.
 
-**Current-slice note:** in this single-turn contract, `comment` and
+**Single-turn note:** in this single-turn contract, `comment` and
 `converse` both resolve to exactly one model call with a different
-instruction string — there is no dialogue state, no tool use, and no
-follow-up turn. A persistent, multi-turn/agentic converse plane (subagents,
-tool use, actual back-and-forth) is a **later slice (panelist#4)**, not
-something this contract already does under a friendlier name.
+instruction string — there is no dialogue state and no follow-up turn.
+Multi-turn behaviour is a separate plane, `runJunctionLoop` (see below and the
+[junction contract](junction-contract.md)); it is not something `spawn`
+does under a friendlier name.
 
 ## Execution planes
 
 panelist ships three ways to invoke a persona — `score`, `spawn`, and the
-multi-turn `runJunctionLoop` (see ["Forward-compat"](#forward-compat)) — and
+multi-turn `runJunctionLoop` (see the [junction contract](junction-contract.md)) — and
 all consume the **same persona identity** (the register record: `caresAbout`
 / `rewards` / `punishes` / `quitsWhen`) and, for `spawn`, the **same wrapper
 contract** described here:
@@ -224,7 +224,7 @@ floor, cut threshold, quorum), runs the full persona × panelist matrix through
 ```
 { candidate, scores, aggregate, axesMissing, verdict, verdictReason, personasMissing,
   complete, incompleteReason, attempts, failureSample, quorum, crossModel, panelistsFailed, panelSize, panelistsReported,
-  failuresByCause, honesty, isolation }
+  failuresByCause, isolation, honesty }
 ```
 
 — built for volume and the cross-model anti-sycophancy guarantee
@@ -389,7 +389,7 @@ and never throws. The quorum formula itself is unchanged.
 `responseSchema` the caller supplies** — the wrapper does not prescribe a
 fixed verdict shape. A social-media persona's schema might carry numeric axes
 (`resonance`, `clarity`, ...); a blog gate might carry a red/yellow/green
-enum; a Jauss-style acceptance gate might carry a single boolean pass/fail.
+enum; a reader-panel acceptance gate might carry a single boolean pass/fail.
 None of these need their own wrapper variant. `dealKillers[]` is always
 present alongside `verdict` regardless of which schema is in play — objection
 surfacing isn't part of the verdict shape, it's part of the wrapper.
@@ -406,9 +406,10 @@ job, not the invocation contract's.
 
 ## Worked examples
 
-> The JSON responses below omit `isolation` for brevity — in practice every
-> response also carries `"isolation": { "tools": [], "denied": [] }` (or
-> whatever was granted/denied). See ["Tool isolation"](#tool-isolation-panelist72) above.
+> The JSON responses below omit `parseOk`, `failuresByCause`, `isolation` and
+> `honesty` for brevity — in practice every response also carries them, with
+> `"isolation": { "tools": [], "denied": [], "used": null, "unexpected": [] }` (or
+> whatever was granted/denied/reported). See ["Tool isolation"](#tool-isolation-panelist72) above.
 
 ### `vote`, with a schema (verdict filled)
 
@@ -493,39 +494,11 @@ const result = await spawn(
   `parseOk` is `true`, and `null` when `parseOk` is `false`. A persona may
   surface a blocking objection whether it's voting, commenting, or conversing.
 - The wrapper shape (`personaId`, `mode`, `verdict`, `message`, `dealKillers`,
-  `parseOk`, `failuresByCause`, `isolation`) never changes across modes or across whether a schema was
+  `parseOk`, `failuresByCause`, `isolation`, `honesty`) never changes across modes or across whether a schema was
   supplied — only the values inside it do.
 - `isolation.tools` is **always** the exact effective allowlist (`[]` by
   default); `isolation.denied` is **always** an array (possibly empty) of
-  attempted-but-denied tool calls. See ["Tool isolation"](#tool-isolation-panelist72).
-
-## Forward-compat
-
-- **Multi-turn dialogue and tool use — shipped, not future.** This section
-  previously described multi-turn dialogue with subagents and tool use as
-  future work gated by isolation (panelist#4). That's stale: `junction.mjs`
-  (panelist#46/#47) already shipped a multi-turn model-calling path —
-  `runJunctionLoop`, a generic loop-runner that walks a persona through a
-  decision graph one junction at a time (see the
-  [junction contract](junction-contract.md)) — and panelist#75 gated it with
-  the same `isolation` mechanism (panelist#72) `spawn`/`score` use: deny by
-  default, `opts.tools`/`opts.toolGate` as the explicit opt-in, wildcards
-  throw, and every result carries `isolation: { tools, denied }` on every stop
-  path (bail, patience-budget exhaustion, terminal, invalid-decision). `spawn`
-  itself remains the single-turn contract this doc describes; `runJunctionLoop`
-  is the multi-turn generalization, not a variant of `spawn`'s wrapper — it
-  returns its own shape (`{ strategy, path, stopReason, trace, isolation, ... }`),
-  not `{ personaId, mode, verdict, message, dealKillers, isolation }`.
-- **panelist#6/#81 — honesty-guardrail auto-stamp — shipped.** Per
-  `synthetic-persona-best-practices.md` §6, every panel output auto-stamps
-  the "this is not user research" caveat by construction. This is no longer
-  just surrounding docs/README discipline: `spawn`'s returned wrapper (see
-  "Response wrapper" above) now carries a `honesty` field, added via
-  `honesty.mjs`'s `stampHonesty` — additive, not a breaking reshape of
-  `spawn`'s contract. `runPersona` (`runner.mjs`) delegates to `spawn`
-  unmodified, so it inherits the same stamp. The other public output
-  surfaces enumerated by panelist#81 (`score`/`rankCandidatesWith`,
-  `runJunctionLoop`'s envelope, `aggregateJunctionTraces`,
-  `calibratePersonas`) are stamped the same way; `runJunctionLoop`'s nested
-  `trace` is deliberately left unstamped since its per-turn shape is locked
-  (`REACTION_KEYS`/`TRACE_KEYS`, `junction-schema.mjs`).
+  attempted-but-denied tool calls; `isolation.used` is the sorted union of
+  adapter-reported tool ids, or `null` when the adapter did not report;
+  `isolation.unexpected` is the entries of `used` outside `isolation.tools`
+  (`[]` when `used` is `null`). See ["Tool isolation"](#tool-isolation-panelist72).

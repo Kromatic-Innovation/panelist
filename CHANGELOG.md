@@ -17,6 +17,19 @@ what callers must change, and a **Breaking.** banner under its version
 heading. Search this file for `### Breaking` before upgrading across a
 minor version.
 
+## [Unreleased]
+
+### Fixed
+
+- **`score()`, `rankCandidatesWith` and the neutral fallback now stamp the live register `usage`.** A custom `usage` string passed to `registerPersonas({ usage })` reached `spawn`, `runJunctionLoop` and `calibratePersonas` but not the `score` surfaces, which always stamped the static default caveat, so the README's claim that a custom `usage` is stamped on every panel output was false for them. `score.mjs` now stamps through `stampHonesty` like the other planes: your text first, then the standard caveat. A caller who never registers a custom `usage` sees no change (panelist#300).
+- **`score()` no longer drops denials reported on a failed attempt.** An adapter's self-reported `deniedToolCalls` was merged into `isolation.denied` only from an attempt that returned usable text, so a denied tool call on a failed attempt was lost whenever a retry then succeeded and the run looked clean. Reported denials from every attempt are now kept, matching the "denied attempts are reported, never swallowed" invariant in `docs/architecture.md` (panelist#300).
+
+### Changed
+
+- **Type declarations** (`src/index.d.ts`) gained explicit fields the code already read or returned; the `[key: string]: unknown` index signatures are kept. Added: `ScoreDeps.tools` and `ScoreDeps.toolGate`, `ModelClient.maxTokens` (per-entry token cap read by `score`), `JunctionLoopResult.strategy` and `JunctionLoopResult.honesty`, `aggregateJunctionTraces(...).honesty`; `SpawnResult.honesty` is now required (it was always set). Code that reads these types is unaffected; code that constructs a `SpawnResult` or `JunctionLoopResult` literal must now supply `honesty` / `strategy` (panelist#300).
+- **Docs and comments** corrected to match the code: the `node:fs` / `drift-check` I/O claim and the stop-reason list (`max-turns`) in `docs/architecture.md`; `isolation.used` and `isolation.unexpected` and the stale multi-turn "later slice" and Forward-compat history in `docs/invocation-contract.md`; the wrapper example in `.claude/agents/persona.md`; stale module comments; and references to private consumers in public files reworded generically (panelist#300).
+- Internal: the per-run isolation bookkeeping repeated in `score.mjs`, `spawn.mjs` and `junction.mjs` is now one helper in `src/lib/isolation.mjs`. Not part of the public API; behaviour is unchanged (panelist#300).
+
 ## [0.5.1] - 2026-11-28
 
 ### Highlights
