@@ -9,8 +9,49 @@ import {
   buildIsolationEnvelope,
   normalizeReportedToolsUsed,
   createToolsUsedAccumulator,
+  createIsolationTracker,
   unionTools,
 } from "../src/lib/isolation.mjs";
+
+// ── createIsolationTracker (internal single merge point) ─────────────────────
+
+test("createIsolationTracker: a denial reported on a usable response is merged", () => {
+  const tracker = createIsolationTracker(createToolGate({ tools: ["a"] }));
+  tracker.record({ ok: true, text: "x", deniedToolCalls: ["recall"], toolsUsed: [] }, "p1");
+  const env = tracker.envelope();
+  assert.deepEqual(env.denied.map((d) => [d.tool, d.reviewer]), [["recall", "p1"]]);
+  assert.deepEqual(env.tools, ["a"]);
+  assert.deepEqual(env.used, []);
+});
+
+test("createIsolationTracker: a denial reported on an unusable response (ok:false) is merged too", () => {
+  const tracker = createIsolationTracker(createToolGate());
+  tracker.record({ ok: false, reason: "boom", deniedToolCalls: ["recall", { tool: "web", at: "2026-01-01T00:00:00.000Z" }] }, "p1");
+  const env = tracker.envelope();
+  assert.deepEqual(env.denied.map((d) => d.tool), ["recall", "web"]);
+  assert.equal(env.denied[1].at, "2026-01-01T00:00:00.000Z");
+  assert.equal(env.used, null, "an unreporting response nulls used");
+});
+
+test("createIsolationTracker: a null or undefined res does not throw and nulls used", () => {
+  for (const res of [null, undefined]) {
+    const tracker = createIsolationTracker(createToolGate());
+    tracker.record({ ok: true, text: "x", toolsUsed: [] }, "p1");
+    assert.doesNotThrow(() => tracker.record(res, "p1"));
+    const env = tracker.envelope();
+    assert.equal(env.used, null);
+    assert.deepEqual(env.denied, []);
+  }
+});
+
+test("createIsolationTracker: envelope() puts the gate's denials before reported ones and reads gate.denied lazily", () => {
+  const gate = createToolGate({ reviewer: "gate" });
+  const tracker = createIsolationTracker(gate);
+  tracker.record({ ok: true, text: "x", deniedToolCalls: ["reported"], toolsUsed: [] }, "p1");
+  // The gate records a denial AFTER record(): envelope() must still see it.
+  gate.check("gate-denied");
+  assert.deepEqual(tracker.envelope().denied.map((d) => d.tool), ["gate-denied", "reported"]);
+});
 
 // ── resolveEffectiveTools ────────────────────────────────────────────────────
 

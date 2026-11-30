@@ -10,8 +10,11 @@
 //
 // This module is the deny/allow decision as an independent, testable unit —
 // NOT inline in spawn.mjs's happy path. spawn.mjs (and, via it, runner.mjs)
-// build a gate from this module and thread it through; score.mjs stamps the
-// same envelope shape for symmetry across both execution planes.
+// build a gate from this module and thread it through, as do score.mjs and
+// junction.mjs. The per-run bookkeeping every plane repeats around a model call
+// (merging adapter-reported denials, tracking tools used, building the envelope)
+// lives in one place: createIsolationTracker below.
+
 //
 // Design:
 //   - Deny by default. spawn()/runPersona() grant NO tools unless opts.tools
@@ -31,7 +34,7 @@
 // Pure, zero-dep ESM. Nothing here talks to a model or a real tool — an actual
 // agentic adapter (deps.client) is responsible for calling gate.check() before
 // dispatching a tool call, or for reporting its own denials via
-// res.deniedToolCalls, which spawn.mjs merges in. An adapter MAY also report
+// res.deniedToolCalls, which createIsolationTracker merges in. An adapter MAY also report
 // the tools it actually invoked via res.toolsUsed (panelist#278); panelist
 // records that as `isolation.used` and flags out-of-allowlist entries in
 // `isolation.unexpected`. Reporting honestly remains the adapter's job.
@@ -136,8 +139,9 @@ export function createToolGate({ tools, reviewer } = {}) {
 /**
  * Normalize a client-reported denial entry — a bare tool-id string, or a
  * `{ tool, at }` object — into the locked `isolation.denied[]` shape via
- * recordDenial. Shared by score.mjs, spawn.mjs, and junction.mjs, which
- * differ only in the reviewer string their call sites pass.
+ * recordDenial. Used by createIsolationTracker, the single merge point shared
+ * by score.mjs, spawn.mjs, and junction.mjs (they differ only in the reviewer
+ * string their call sites pass).
  * @param {string|{tool: string, at?: string}} entry
  * @param {string} reviewer
  * @returns {object|null}
@@ -214,27 +218,28 @@ export function buildIsolationEnvelope(effectiveTools, denied, used) {
  * Per-run isolation bookkeeping shared by score.mjs, spawn.mjs and junction.mjs
  * (internal: deliberately not re-exported from the package entry point).
  *
- * Wraps the three steps each execution plane repeats around every complete()
- * response: merge adapter-reported denials (`res.deniedToolCalls`) into the
- * run's denial log, feed the tools-used accumulator (panelist#278), and build
- * the locked `isolation` envelope at the end. `envelope()` merges the gate's
- * own denials (recorded by gate.check()) with the reported ones.
+ * The single merge point for the three steps each execution plane repeats
+ * around every complete() response: merge adapter-reported denials
+ * (`res.deniedToolCalls`) into the run's denial log, feed the tools-used
+ * accumulator (panelist#278), and build the locked `isolation` envelope at the
+ * end. `envelope()` merges the gate's own denials (recorded by gate.check(),
+ * read lazily when `envelope()` is called) first, then the reported ones.
  *
- * `record(res, reviewer, { includeDenials })`: `includeDenials: false` still
- * feeds the tools-used accumulator but skips denial merging, for a caller that
- * only trusts the denial list of a usable response (score.mjs).
+ * `record(res, reviewer)` takes ANY response, usable or not, and tolerates a
+ * null/undefined `res`: reported denials from every attempt are kept (a failed
+ * attempt that reported a denied tool call is still a denied attempt), and a
+ * missing or unreporting response nulls `isolation.used`.
  *
  * @param {{ tools: string[], denied: object[] }} gate  from createToolGate.
- * @returns {{ record: (res: object, reviewer: string, opts?: { includeDenials?: boolean }) => void, envelope: () => object }}
+ * @returns {{ record: (res: object|null|undefined, reviewer: string) => void, envelope: () => object }}
  */
 export function createIsolationTracker(gate) {
   const reportedDenied = [];
   const toolsUsed = createToolsUsedAccumulator();
   return {
-    record(res, reviewer, { includeDenials = true } = {}) {
+    record(res, reviewer) {
       toolsUsed.add(res);
-      if (!includeDenials) return;
-      const reported = Array.isArray(res.deniedToolCalls) ? res.deniedToolCalls : [];
+      const reported = res && Array.isArray(res.deniedToolCalls) ? res.deniedToolCalls : [];
       for (const entry of reported) {
         const denial = normalizeReportedDenial(entry, reviewer);
         if (denial) reportedDenied.push(denial);

@@ -1,4 +1,4 @@
-// runner.mjs — the generic agentic persona runner (panelist#4 slice E, decision D5).
+// runner.mjs — the generic agentic persona runner (panelist#4, decision D5).
 //
 // D5 (resolved): ONE generic runner rendered from the register at call time —
 // NOT 22 static per-persona agent files. The register (register.mjs) stays the

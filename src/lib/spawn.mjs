@@ -1,11 +1,11 @@
-// spawn.mjs — the persona invocation contract (#1263 slice E).
+// spawn.mjs — the persona invocation contract.
 //
 //   spawn(personaId, { mode, artifact, instruction, responseSchema?, horizon?, tools?, model? }, deps)
-//     -> { personaId, mode, verdict|null, message, dealKillers[]|null, parseOk, failuresByCause, isolation }
+//     -> { personaId, mode, verdict|null, message, dealKillers[]|null, parseOk, failuresByCause, isolation, honesty }
 //
 // One persona, one turn, one wrapper. This is the FOUNDATIONAL single-turn
-// contract; the richer agentic/converse plane (multi-turn dialogue, tool use) is
-// a later slice (panelist#4). Here, every mode resolves to a single model call:
+// contract; multi-turn behaviour is a separate plane, runJunctionLoop
+// (junction.mjs). Here, every mode resolves to a single model call:
 //
 //   mode "vote"     — render a judgement. `verdict` is filled IFF a responseSchema
 //                     is supplied (the schema describes the verdict shape).
@@ -228,10 +228,8 @@ export async function spawn(personaId, opts = {}, deps = {}) {
   // still throw above, so only `unparsable` can be non-zero here).
   const failuresByCause = { transport: 0, unparsable: parseOk ? 0 : 1 };
 
-  // Merge the gate's own denials (recorded by gate.check() calls, if the
-  // adapter used it) with any the adapter self-reports via res.deniedToolCalls
-  // — an adapter that enforces upstream of panelist still gets denials surfaced.
-  // toolsUsed (panelist#278): adapter-reported invoked tools, or null if not reported.
+  // The tracker merges the gate's own denials with the adapter's self-reported
+  // ones and builds the envelope (see isolation.mjs createIsolationTracker).
   const tracker = createIsolationTracker(gate);
   tracker.record(res, personaId);
   const isolation = tracker.envelope();

@@ -53,12 +53,12 @@ export { spawn, buildSpawnPrompt } from "./lib/spawn.mjs";
 // from the register at call time.
 export { renderRunnerPrompt, runPersona } from "./lib/runner.mjs";
 
-// Multi-turn junction contract (slice 1) — the generic junction-graph + loop-runner
+// Multi-turn junction contract — the generic junction-graph + loop-runner
 // primitive underneath a branching hub-and-spoke walk and a linear-chain engagement judge.
 // Reveals one junction at a time behind a structural information barrier.
 export { runJunctionLoop, BAIL } from "./lib/junction.mjs";
 
-// Junction contract (slice 2) — the generic reaction/decision schema, run-level trace
+// Junction trace contract — the generic reaction/decision schema, run-level trace
 // builder, and cross-run aggregation. Engine emits mechanics; consumers own
 // interpretation via runJunctionLoop's onComplete hook.
 export {

@@ -224,7 +224,7 @@ floor, cut threshold, quorum), runs the full persona × panelist matrix through
 ```
 { candidate, scores, aggregate, axesMissing, verdict, verdictReason, personasMissing,
   complete, incompleteReason, attempts, failureSample, quorum, crossModel, panelistsFailed, panelSize, panelistsReported,
-  failuresByCause, honesty, isolation }
+  failuresByCause, isolation, honesty }
 ```
 
 — built for volume and the cross-model anti-sycophancy guarantee
@@ -406,9 +406,10 @@ job, not the invocation contract's.
 
 ## Worked examples
 
-> The JSON responses below omit `isolation` for brevity — in practice every
-> response also carries `"isolation": { "tools": [], "denied": [] }` (or
-> whatever was granted/denied). See ["Tool isolation"](#tool-isolation-panelist72) above.
+> The JSON responses below omit `parseOk`, `failuresByCause`, `isolation` and
+> `honesty` for brevity — in practice every response also carries them, with
+> `"isolation": { "tools": [], "denied": [], "used": null, "unexpected": [] }` (or
+> whatever was granted/denied/reported). See ["Tool isolation"](#tool-isolation-panelist72) above.
 
 ### `vote`, with a schema (verdict filled)
 

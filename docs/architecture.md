@@ -83,7 +83,7 @@ No module imports upward. A layer that names *itself* in its own **May import fr
 |---|---|
 | `schema` | Defines and validates the v2 behavioural persona record; sole source of truth for required/forbidden fields and `USAGE_HEADER`. |
 | `register` | Composes persona/rubric sources into a process-global registry, last-wins by id, failing fast on a malformed record. |
-| `isolation` | Resolves a requested tool allowlist into an effective deny-by-default set, and returns a gate that decides and records denials. |
+| `isolation` | Resolves a requested tool allowlist into an effective deny-by-default set, and returns a gate that decides and records denials. Also builds the per-run isolation envelope (via the internal `createIsolationTracker`) for all three planes. |
 | `score` | Runs the persona x panelist matrix against a rubric; returns a keep/cut verdict — aggregated from the panel when enough of it reports, pinned closed when not — with a cross-model flag. |
 | `spawn` | Invokes one registered persona for one model turn; returns the fixed invocation-contract wrapper. |
 | `runner` | Resolves a persona by id and delegates to `spawn`. Holds no logic of its own. |
@@ -133,11 +133,11 @@ All four are correct. Don't unify them.
 
 `mean` and `round2` exist in both `score` and `calibrate`. This is deliberate and commented: de-duplicating would mean widening `score`'s public surface to export numeric helpers, which is the worse trade.
 
-(`normalizeReportedDenial` was duplicated across three modules and was **not** in this category. It has since been consolidated: `isolation` holds the single definition, and `score`, `spawn` and `junction` import it, differing only in the reviewer string they pass.)
+(The per-run isolation bookkeeping — merging adapter-reported denials, tracking tools used, building the envelope — was duplicated across `score`, `spawn` and `junction` and was **not** in this category. It has since been consolidated in `isolation`'s internal `createIsolationTracker`, which the three planes share, differing only in the reviewer string they pass. The tracker is not part of the public API.)
 
 ### The registry is a process-global singleton
 
-`registerPersonas` composes into module-level state, last-wins by id. This replaced a bundled roster so consumers can layer private personas over public packs at runtime. `clearRegistry()` exists for test isolation. The known limitation: two consumers in one long-lived process will override each other, and the composed usage header is registration-order dependent.
+`registerPersonas` composes into module-level state, last-wins by id. This replaced a bundled roster so consumers can layer private personas over public packs at runtime. `clearRegistry()` exists for test isolation. The known limitation: two consumers in one long-lived process will override each other, and the composed usage header is registration-order dependent. Every plane, `score` included, reads the usage header from the registry at stamp time — at the end of the run — so a `registerPersonas` call made while a run is in flight can change what that run stamps.
 
 ## Known structural issues
 

@@ -36,7 +36,7 @@
 //
 // PUBLIC API
 //   score(candidate, personas, rubric, deps)  -> evaluation (alias scoreCandidate)
-//   rankCandidatesWith(candidates, personas, rubric, deps) -> { shortlist, cut }
+//   rankCandidatesWith(candidates, personas, rubric, deps) -> { shortlist, cut, honesty }
 //   extractScore(text, axes)         robust JSON score parser
 //   extractJsonObject(text)          generic first-balanced-object parser
 //   buildEvalPrompt({...})           default prompt builder (overridable via deps)
@@ -47,6 +47,8 @@
 //   providerOf(modelId)              provider family of a model id (cross-model check)
 //   quorumRequired(panelSize, quorum) minimum reporting panelists for a derived verdict
 //   renderPersona(persona)           render a behavioural persona block for a prompt
+//   FAILURE_SAMPLE_LIMIT             max entries kept in a result's failureSample
+//   FAILURE_REASON_MAX_CHARS         max characters kept of each failure reason
 //
 // Every evaluation this module returns (scoreCandidate/score, including the
 // neutralFallback path) is auto-stamped via honesty.mjs's `stampHonesty`
@@ -555,12 +557,11 @@ export async function scoreCandidate(candidate, personas, rubric, deps = {}) {
         await new Promise((resolve) => setTimeout(resolve, retryDelayMs * 2 ** (attempt - 1)));
       }
       const res = await attemptCell(t);
-      // Every attempt feeds the tools-used report; denials the adapter
-      // self-reports via res.deniedToolCalls are merged (with the gate's own)
-      // only from a usable response.
-      const usable = !!res && res.ok === true && typeof res.text === "string";
-      isolationTracker.record(res, t.persona.id || t.persona.name || "persona", { includeDenials: usable });
-      if (usable) {
+      // Every attempt, usable or not, feeds the tools-used report and has its
+      // adapter-reported denials (res.deniedToolCalls) merged, so a denied call on
+      // a failed attempt is not lost to a clean-looking retry.
+      isolationTracker.record(res, t.persona.id || t.persona.name || "persona");
+      if (res && res.ok === true && typeof res.text === "string") {
         const score = extractScore(res.text, norm.axes);
         out = score ? { res, score } : { res, cause: "unparsable" };
       } else {

@@ -1,4 +1,4 @@
-// junction.mjs — the generic junction-graph + loop-runner primitive (panelist#46, slice 1 of the multi-turn junction contract epic).
+// junction.mjs — the generic junction-graph + loop-runner primitive (panelist#46).
 //
 // This is the engine underneath the multi-turn information-barrier loop that a
 // branching reader-panel consumer would otherwise hand-roll. Such a consumer walks a
@@ -61,7 +61,7 @@
 // neither hold the "persistent" accumulating conversation nor render the junction
 // view; this runner is the multi-turn generalization of the same contract, not a
 // competing one. The generic reaction/decision schema + run-level trace aggregation
-// land in the co-located junction-schema.mjs (panelist#47, slice 2): the loop now
+// land in the co-located junction-schema.mjs (panelist#47): the loop now
 // captures a 3-state `engagement` per turn, returns a `trace` in the generic shape,
 // and invokes an optional consumer `onComplete(trace)` hook — mechanics only; all
 // interpretation (a branching consumer's gates, a linear-chain judge's continue/stop

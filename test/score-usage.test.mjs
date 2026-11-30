@@ -45,8 +45,15 @@ test("score() stamps the registered custom usage, then the standard caveat", asy
     const panel = [fixedScorer("claude-3-5-sonnet", GOOD), fixedScorer("gpt-4o", GOOD)];
     const res = await score(cand, reviewPack.slice(0, 2), RUBRIC, { retries: 0, panel });
     assert.equal(res.honesty, COMPOSED);
-    assert.ok(res.honesty.startsWith(CUSTOM));
-    assert.ok(res.honesty.includes(HONESTY_MARKER));
+  });
+});
+
+test("a custom usage that already contains the honesty marker is used as-is on the score plane", async () => {
+  const own = `Our own caveat: this is ${HONESTY_MARKER}, so read it as a pre-filter.`;
+  await withUsage(own, async () => {
+    const panel = [fixedScorer("claude-3-5-sonnet", GOOD), fixedScorer("gpt-4o", GOOD)];
+    const res = await score(cand, reviewPack.slice(0, 2), RUBRIC, { retries: 0, panel });
+    assert.equal(res.honesty, own);
   });
 });
 
@@ -83,10 +90,14 @@ test("rankCandidatesWith stamps the registered custom usage on the wrapper and e
 });
 
 test("with no custom usage registered, score() still stamps exactly the standard caveat", async () => {
-  clearRegistry();
-  const panel = [fixedScorer("claude-3-5-sonnet", GOOD), fixedScorer("gpt-4o", GOOD)];
-  const res = await score(cand, reviewPack.slice(0, 2), RUBRIC, { retries: 0, panel });
-  assert.equal(res.honesty, USAGE_HEADER);
+  try {
+    clearRegistry();
+    const panel = [fixedScorer("claude-3-5-sonnet", GOOD), fixedScorer("gpt-4o", GOOD)];
+    const res = await score(cand, reviewPack.slice(0, 2), RUBRIC, { retries: 0, panel });
+    assert.equal(res.honesty, USAGE_HEADER);
+  } finally {
+    clearRegistry();
+  }
 });
 
 test("clearRegistry() resets the usage so a custom string does not leak to later calls", async () => {

@@ -1,9 +1,8 @@
 // junction-schema.mjs — the generic reaction/decision schema + run-level trace
-// aggregation for the junction loop (panelist#47, slice 2 of the multi-turn
-// junction contract epic).
+// aggregation for the junction loop (panelist#47).
 //
 // THE MECHANICS / INTERPRETATION SPLIT (the whole point of this file)
-//   The engine (junction.mjs, slice 1) emits MECHANICS: which junction the persona
+//   The engine (junction.mjs) emits MECHANICS: which junction the persona
 //   stood on each turn, how it engaged, what it chose next, and where the walk
 //   stopped. It does NOT emit interpretation — no gate verdicts, no deal-killer
 //   severities, no continue/stop tallies, no scores or stars. Consumers attach

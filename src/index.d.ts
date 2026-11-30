@@ -296,6 +296,8 @@ export interface JunctionLoopResult {
   trace: JunctionTrace;
   verdict: unknown;
   isolation: IsolationEnvelope;
+  /** Always set: the honesty caveat stamped on every panel output. */
+  honesty: string;
   [key: string]: unknown;
 }
 
@@ -340,6 +342,8 @@ export function aggregateJunctionTraces(traces?: Array<JunctionTrace | null | un
   runs: number;
   dropOff: Record<string, number>;
   perJunction: Record<string, { visits: number; kept: number; skimmed: number; bailed: number }>;
+  /** Always set: the honesty caveat stamped on every panel output. */
+  honesty: string;
 };
 
 // ── Calibration ─────────────────────────────────────────────────────────────
