@@ -5,6 +5,11 @@ on:
     branches: [develop, main]
   pull_request:
     branches: [develop]
+  # A merge queue on develop tests each batch as a `merge_group` event. The
+  # required "CI Required" check must report on those runs too, or every
+  # queued PR waits until the queue times out (panelist#308).
+  merge_group:
+    types: [checks_requested]
 
 permissions:
   contents: read
