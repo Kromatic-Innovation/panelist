@@ -42,7 +42,7 @@ jobs:
       # must set the actual vault item paths (see the header comment above)
       # and the OP_SERVICE_ACCOUNT_TOKEN repo secret.
       - name: Load provider API keys from 1Password
-        uses: 1password/load-secrets-action@70062d7a876d3eb6334754fa26efd2fbd90c32f2  # v5.0.1
+        uses: 1password/load-secrets-action@55bb48c218ea7595f76ba4566718d9d09d9ab9c8  # v5.0.2
         with:
           export-env: true
         env:
