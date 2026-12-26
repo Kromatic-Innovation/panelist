@@ -10,7 +10,7 @@ name: Eval - Contract Conformance
 # Credential provisioning (maintainer action required):
 #   The `op://` references below are PLACEHOLDERS — the exact 1Password vault
 #   layout is not knowable from this workflow file. A maintainer must:
-#     1. Create `anthropic-api-key` and `openai-api-key` items in the
+#     1. Create `anthropic-api-key` and `OpenAI - evals-ci` items in the
 #        appropriate vault (adjust the vault name below if `Infrastructure`
 #        is not correct for provider API keys).
 #     2. Confirm the `OP_SERVICE_ACCOUNT_TOKEN` repo secret (already used by
@@ -48,7 +48,7 @@ jobs:
         env:
           OP_SERVICE_ACCOUNT_TOKEN: ${{ secrets.OP_SERVICE_ACCOUNT_TOKEN }}
           ANTHROPIC_API_KEY: op://Infrastructure/anthropic-api-key/credential
-          OPENAI_API_KEY: op://Infrastructure/openai-api-key/credential
+          OPENAI_API_KEY: op://Infrastructure/OpenAI - evals-ci/credential
 
       - name: Run contract-conformance eval
         run: node eval/contract-conformance.mjs
