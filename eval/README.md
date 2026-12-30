@@ -55,7 +55,7 @@ node eval/contract-conformance.mjs
 
 Or dispatch `.github/workflows/eval-contract-conformance.yml` from the Actions tab
 (`workflow_dispatch` only — it is never wired to `push` or `pull_request`, and must
-never be made a required check).
+never be made a required check). The job runs in the `evals` GitHub environment.
 
 ### When to run it
 
@@ -127,7 +127,8 @@ node eval/tool-injection.mjs --self-test
 
 Or dispatch `.github/workflows/eval-tool-injection.yml` from the Actions tab
 (`workflow_dispatch` only — never wired to `push` or `pull_request`, never a required
-check; uses the same repository secrets as `eval-contract-conformance.yml`, see [#108](https://github.com/Kromatic-Innovation/panelist/issues/108)).
+check; uses the same repository secrets as `eval-contract-conformance.yml`, see [#108](https://github.com/Kromatic-Innovation/panelist/issues/108)). The job runs in the
+`evals` GitHub environment.
 
 ### When to run it
 
